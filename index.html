@@ -46,7 +46,7 @@
       border: 1px solid rgba(255,255,255,0.08);
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    input, textarea, select {
+    input {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
@@ -94,7 +94,7 @@
   <div class="wrap">
     <h1>Gemmi-L-Trainer</h1>
     <div class="sub">American English Drill &amp; Cloud Sync</div>
-    <div id="syncStatus" class="status">Connecting to Firestore...</div>
+    <div id="syncStatus" class="status">Starting app...</div>
 
     <div class="card">
       <div class="muted">Active Word</div>
@@ -132,7 +132,7 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getFirestore,
       collection,
@@ -140,10 +140,8 @@
       updateDoc,
       deleteDoc,
       doc,
-      onSnapshot,
-      query,
-      orderBy
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
@@ -173,12 +171,6 @@
     let currentIndex = 0;
     let showMeaning = false;
 
-setStatus("Initializing Firebase...", "info");
-    
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const vocabRef = collection(db, "vocab");
-
     function setStatus(text, type = "info") {
       statusEl.textContent = text;
       if (type === "ok") {
@@ -193,69 +185,11 @@ setStatus("Initializing Firebase...", "info");
       }
     }
 
-    function activePool() {
-      return words.filter((w) => !w.paused);
-    }
-
-    function renderActive() {  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      doc,
-      onSnapshot,
-      query,
-      orderBy
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
-      authDomain: "gemmi-language-trainer.firebaseapp.com",
-      projectId: "gemmi-language-trainer",
-      storageBucket: "gemmi-language-trainer.firebasestorage.app"
-    };
-
-    const statusEl = document.getElementById("syncStatus");
-    const currentEnEl = document.getElementById("currentEn");
-    const currentDeEl = document.getElementById("currentDe");
-    const currentNoteEl = document.getElementById("currentNote");
-    const wordListEl = document.getElementById("wordList");
-    const wordCountEl = document.getElementById("wordCount");
-
-    const enInput = document.getElementById("enInput");
-    const deInput = document.getElementById("deInput");
-    const noteInput = document.getElementById("noteInput");
-    const addBtn = document.getElementById("addBtn");
-
-    const revealBtn = document.getElementById("revealBtn");
-    const goodBtn = document.getElementById("goodBtn");
-    const hardBtn = document.getElementById("hardBtn");
-    const pauseBtn = document.getElementById("pauseBtn");
-
-    let words = [];
-    let currentIndex = 0;
-    let showMeaning = false;
+    setStatus("Connecting to Firestore (v11.6.1)...", "info");
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const vocabRef = collection(db, "vocab");
-
-    function setStatus(text, type = "info") {
-      statusEl.textContent = text;
-      if (type === "ok") {
-        statusEl.style.background = "#052e16";
-        statusEl.style.color = "#bbf7d0";
-      } else if (type === "err") {
-        statusEl.style.background = "#450a0a";
-        statusEl.style.color = "#fecaca";
-      } else {
-        statusEl.style.background = "#172554";
-        statusEl.style.color = "#bae6fd";
-      }
-    }
 
     function activePool() {
       return words.filter((w) => !w.paused);
@@ -360,11 +294,12 @@ setStatus("Initializing Firebase...", "info");
       }
     };
 
-    const q = query(vocabRef, orderBy("createdAt", "desc"));
     onSnapshot(
-      q,
+      vocabRef,
       (snap) => {
-        words = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        words = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
         renderActive();
         renderList();
