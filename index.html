@@ -173,6 +173,8 @@
     let currentIndex = 0;
     let showMeaning = false;
 
+setStatus("Initializing Firebase...", "info");
+    
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const vocabRef = collection(db, "vocab");
