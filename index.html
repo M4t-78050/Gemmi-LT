@@ -1,135 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Gemmi-L-Trainer" />
-  <title>Gemmi-L-Trainer</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      padding-bottom: 64px;
-    }
-    .wrap { max-width: 720px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin: 0 0 4px; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
-    .status {
-      font-size: 0.85rem;
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: #172554;
-      color: #bae6fd;
-      margin-bottom: 14px;
-    }
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    input, textarea, select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: var(--text);
-      font-size: 1rem;
-    }
-    button {
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 0;
-      font-weight: 600;
-      font-size: 0.95rem;
-      cursor: pointer;
-      background: var(--accent);
-      color: #082f49;
-    }
-    button.secondary { background: #334155; color: var(--text); }
-    button.warn { background: var(--warn); color: #1f1300; }
-    button.ok { background: var(--ok); color: #052e16; }
-    .word-en { font-size: 1.5rem; font-weight: 700; margin: 6px 0; }
-    .word-de { font-size: 1.15rem; color: #cbd5e1; margin-bottom: 8px; }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
-      font-size: 0.92rem;
-    }
-    .pill {
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #334155;
-      color: #e2e8f0;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <h1>Gemmi-L-Trainer</h1>
-    <div class="sub">American English Drill & Cloud Sync</div>
-    <div id="syncStatus" class="status">Connecting to Firestore...</div>
-
-    <div class="card">
-      <div class="muted">Active Word</div>
-      <div id="currentEn" class="word-en">No active words yet</div>
-      <div id="currentDe" class="word-de">Add a word below to start drilling.</div>
-      <div id="currentNote" class="muted"></div>
-      <div class="row">
-        <button id="revealBtn" class="secondary">Show Meaning</button>
-        <button id="goodBtn" class="ok">Got It</button>
-        <button id="hardBtn" class="warn">Hard</button>
-        <button id="pauseBtn" class="secondary">Pause Word</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <strong>Add New Word (US English)</strong>
-      <div class="row">
-        <input id="enInput" type="text" placeholder="English (e.g. sidewalk, take a rain check)" />
-      </div>
-      <div class="row">
-        <input id="deInput" type="text" placeholder="German meaning" />
-      </div>
-      <div class="row">
-        <input id="noteInput" type="text" placeholder="Example or US note (optional)" />
-      </div>
-      <div class="row">
-        <button id="addBtn">Save to Cloud</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <strong>Vocabulary List (<span id="wordCount">0</span>)</strong>
-      <div id="wordList" style="margin-top: 8px;"></div>
-    </div>
-  </div>
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -148,4 +16,164 @@
       apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
       authDomain: "gemmi-language-trainer.firebaseapp.com",
       projectId: "gemmi-language-trainer",
-      storageBucket: "gemmi-language-trainer.firebasestorage.app",
+      storageBucket: "gemmi-language-trainer.firebasestorage.app"
+    };
+
+    const statusEl = document.getElementById("syncStatus");
+    const currentEnEl = document.getElementById("currentEn");
+    const currentDeEl = document.getElementById("currentDe");
+    const currentNoteEl = document.getElementById("currentNote");
+    const wordListEl = document.getElementById("wordList");
+    const wordCountEl = document.getElementById("wordCount");
+
+    const enInput = document.getElementById("enInput");
+    const deInput = document.getElementById("deInput");
+    const noteInput = document.getElementById("noteInput");
+    const addBtn = document.getElementById("addBtn");
+
+    const revealBtn = document.getElementById("revealBtn");
+    const goodBtn = document.getElementById("goodBtn");
+    const hardBtn = document.getElementById("hardBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+
+    let words = [];
+    let currentIndex = 0;
+    let showMeaning = false;
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const vocabRef = collection(db, "vocab");
+
+    function setStatus(text, type = "info") {
+      statusEl.textContent = text;
+      if (type === "ok") {
+        statusEl.style.background = "#052e16";
+        statusEl.style.color = "#bbf7d0";
+      } else if (type === "err") {
+        statusEl.style.background = "#450a0a";
+        statusEl.style.color = "#fecaca";
+      } else {
+        statusEl.style.background = "#172554";
+        statusEl.style.color = "#bae6fd";
+      }
+    }
+
+    function activePool() {
+      return words.filter((w) => !w.paused);
+    }
+
+    function renderActive() {
+      const pool = activePool();
+      if (!pool.length) {
+        currentEnEl.textContent = "No active words yet";
+        currentDeEl.textContent = "Add a word below to start drilling.";
+        currentNoteEl.textContent = "";
+        return;
+      }
+      if (currentIndex >= pool.length) currentIndex = 0;
+      const item = pool[currentIndex];
+      currentEnEl.textContent = item.en || "";
+      currentDeEl.textContent = showMeaning ? (item.de || "") : "Tap Show Meaning";
+      currentNoteEl.textContent = showMeaning ? (item.note || "") : "";
+    }
+
+    function renderList() {
+      wordCountEl.textContent = String(words.length);
+      wordListEl.innerHTML = "";
+      words.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "list-item";
+
+        const left = document.createElement("div");
+        left.innerHTML = `<strong>${item.en || ""}</strong> — <span>${item.de || ""}</span>` +
+          (item.paused ? ` <span class="pill">paused</span>` : "");
+
+        const del = document.createElement("button");
+        del.className = "del";
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          try {
+            await deleteDoc(doc(db, "vocab", item.id));
+          } catch (err) {
+            setStatus("Delete error: " + err.message, "err");
+          }
+        };
+
+        row.appendChild(left);
+        row.appendChild(del);
+        wordListEl.appendChild(row);
+      });
+    }
+
+    addBtn.onclick = async () => {
+      const en = enInput.value.trim();
+      const de = deInput.value.trim();
+      const note = noteInput.value.trim();
+      if (!en || !de) {
+        setStatus("Please enter both English and German meaning.", "err");
+        return;
+      }
+      try {
+        setStatus("Saving to Firestore...", "info");
+        await addDoc(vocabRef, {
+          en,
+          de,
+          note,
+          paused: false,
+          createdAt: Date.now()
+        });
+        enInput.value = "";
+        deInput.value = "";
+        noteInput.value = "";
+        setStatus("Saved to Firestore (gemmi-language-trainer).", "ok");
+      } catch (err) {
+        setStatus("Save error: " + err.message, "err");
+      }
+    };
+
+    revealBtn.onclick = () => {
+      showMeaning = !showMeaning;
+      renderActive();
+    };
+
+    goodBtn.onclick = () => {
+      showMeaning = false;
+      currentIndex += 1;
+      renderActive();
+    };
+
+    hardBtn.onclick = () => {
+      showMeaning = false;
+      currentIndex += 1;
+      renderActive();
+    };
+
+    pauseBtn.onclick = async () => {
+      const pool = activePool();
+      if (!pool.length) return;
+      const item = pool[currentIndex % pool.length];
+      try {
+        await updateDoc(doc(db, "vocab", item.id), { paused: !item.paused });
+        showMeaning = false;
+        renderActive();
+      } catch (err) {
+        setStatus("Update error: " + err.message, "err");
+      }
+    };
+
+    const q = query(vocabRef, orderBy("createdAt", "desc"));
+    onSnapshot(
+      q,
+      (snap) => {
+        words = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
+        renderActive();
+        renderList();
+      },
+      (err) => {
+        setStatus("Firestore error: " + err.message, "err");
+      }
+    );
+  </script>
+</body>
+</html>
