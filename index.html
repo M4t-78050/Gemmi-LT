@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gemmi-L-Trainer" />
+  <title>Gemmi-L-Trainer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 64px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+    .status {
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #172554;
+      color: #bae6fd;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 0;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      background: var(--accent);
+      color: #082f49;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button.warn { background: var(--warn); color: #1f1300; }
+    button.ok { background: var(--ok); color: #052e16; }
+    .word-en { font-size: 1.5rem; font-weight: 700; margin: 6px 0; }
+    .word-de { font-size: 1.15rem; color: #cbd5e1; margin-bottom: 8px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      font-size: 0.92rem;
+    }
+    .pill {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Gemmi-L-Trainer</h1>
+    <div class="sub">American English Drill & Cloud Sync</div>
+    <div id="syncStatus" class="status">Connecting to Firestore...</div>
+
+    <div class="card">
+      <div class="muted">Active Word</div>
+      <div id="currentEn" class="word-en">No active words yet</div>
+      <div id="currentDe" class="word-de">Add a word below to start drilling.</div>
+      <div id="currentNote" class="muted"></div>
+      <div class="row">
+        <button id="revealBtn" class="secondary">Show Meaning</button>
+        <button id="goodBtn" class="ok">Got It</button>
+        <button id="hardBtn" class="warn">Hard</button>
+        <button id="pauseBtn" class="secondary">Pause Word</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Add New Word (US English)</strong>
+      <div class="row">
+        <input id="enInput" type="text" placeholder="English (e.g. sidewalk, take a rain check)" />
+      </div>
+      <div class="row">
+        <input id="deInput" type="text" placeholder="German meaning" />
+      </div>
+      <div class="row">
+        <input id="noteInput" type="text" placeholder="Example or US note (optional)" />
+      </div>
+      <div class="row">
+        <button id="addBtn">Save to Cloud</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Vocabulary List (<span id="wordCount">0</span>)</strong>
+      <div id="wordList" style="margin-top: 8px;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
+      authDomain: "gemmi-language-trainer.firebaseapp.com",
+      projectId: "gemmi-language-trainer",
+      storageBucket: "gemmi-language-trainer.firebasestorage.app",
