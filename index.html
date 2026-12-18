@@ -12,6 +12,7 @@
       --bg: #e7e1d6;
       --card: #f5f1ea;
       --card-back: #ede6da;
+      --card-info: #e8e1d5;
       --surface: #dfd8cb;
       --text: #25221f;
       --muted: #665f57;
@@ -23,7 +24,6 @@
       --next-bg: #d6a97c;
       --next-border: #a97b4f;
       --next-ink: #24190e;
-      --err: #9e3832;
       --border: #c7bdb0;
       --shadow: #b5aa9b;
     }
@@ -120,7 +120,7 @@
       font-family: inherit;
     }
     textarea.note-box {
-      min-height: 92px;
+      min-height: 84px;
       font-size: 0.9rem;
       line-height: 1.4;
       resize: vertical;
@@ -135,10 +135,6 @@
       background: var(--accent);
       color: var(--accent-ink);
       transition: transform 0.06s ease, box-shadow 0.06s ease;
-    }
-    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
     }
     button.secondary {
       background: var(--surface);
@@ -171,11 +167,6 @@
       border: 1.5px solid #8d8579;
       box-shadow: 0 4px 0 #8d8579;
     }
-    button.save-cloud:active {
-      transform: translateY(4px);
-      box-shadow: 0 0 0 #8d8579;
-      background: #c4bfb5;
-    }
     button.del {
       background: #f3dedc;
       color: #7c241e;
@@ -184,7 +175,16 @@
       font-size: 0.82rem;
     }
 
-    /* Feste 3D-Flip-Karte */
+    /* Info-Button: iOS Textauswahl & Callout komplett aus */
+    #infoHoldBtn {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    /* Feste 3D-Flip-Karte (horizontal + vertikaler Info-Peek) */
     .flip-scene {
       perspective: 1100px;
       height: 210px;
@@ -195,10 +195,11 @@
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
-      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
     }
     .flip-card.is-flipped { transform: rotateY(180deg); }
+    .flip-card.is-info { transform: rotateX(180deg); }
     .flip-face {
       position: absolute;
       inset: 0;
@@ -216,6 +217,10 @@
     .flip-back {
       transform: rotateY(180deg);
       background: linear-gradient(180deg, #f1ebe0 0%, var(--card-back) 100%);
+    }
+    .flip-info {
+      transform: rotateX(180deg);
+      background: linear-gradient(180deg, #eee8dc 0%, var(--card-info) 100%);
     }
     .card-meta {
       display: flex;
@@ -243,27 +248,17 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .info-example { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
     .muted { color: var(--muted); font-size: 0.86rem; }
 
-    /* Hold-to-Peek Info Pop-up */
-    .peek-popover {
-      position: fixed;
-      left: 16px;
-      right: 16px;
-      bottom: 20px;
-      max-width: 688px;
-      margin: 0 auto;
-      background: #fbf9f5;
-      border: 1.5px solid var(--accent);
-      border-radius: 14px;
-      padding: 14px 16px;
-      box-shadow: 0 10px 28px rgba(37, 34, 31, 0.24);
-      z-index: 60;
-      display: none;
+    /* Kleiner Tacho (Gauge) */
+    .gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
-    .peek-popover.open { display: block; }
-    .peek-title { font-size: 0.8rem; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
-    .peek-line { font-size: 0.95rem; margin: 4px 0; }
+    .gauge-label { font-size: 0.84rem; color: var(--muted); }
+    .gauge-val { font-weight: 700; font-size: 1rem; }
 
     .dup-hint {
       margin-top: 8px;
@@ -283,14 +278,6 @@
       padding: 8px 0;
       border-bottom: 1px solid var(--border);
       font-size: 0.92rem;
-    }
-    .pill {
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
     }
     .modal-backdrop {
       position: fixed;
@@ -313,10 +300,6 @@
     }
     .field-label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
     .hidden { display: none; }
-
-    @media (prefers-reduced-motion: reduce) {
-      .flip-card, button, .icon-btn { transition: none !important; }
-    }
   </style>
 </head>
 <body>
@@ -349,7 +332,7 @@
               <div id="frontWord" class="word-main">No active words yet</div>
               <div id="frontIpa" class="word-ipa"></div>
             </div>
-            <div id="frontHint" class="muted">Tippen zum Umdrehen</div>
+            <div id="frontHint" class="muted">Tap to flip</div>
           </div>
           <div class="flip-face flip-back">
             <div class="card-meta">
@@ -360,7 +343,18 @@
               <div id="backWord" class="word-main">Add a word below to start drilling.</div>
               <div id="backIpa" class="word-ipa"></div>
             </div>
-            <div id="backHint" class="muted">Nochmal tippen für Vorderseite</div>
+            <div id="backHint" class="muted">Tap to flip back</div>
+          </div>
+          <div class="flip-face flip-info">
+            <div class="card-meta">
+              <span>INFO</span>
+              <span>EXAMPLE</span>
+            </div>
+            <div>
+              <div id="infoExampleEn" class="info-example">—</div>
+              <div id="infoExampleDe" class="muted"></div>
+            </div>
+            <div class="muted">Loslassen zum Schließen</div>
           </div>
         </div>
       </div>
@@ -376,39 +370,41 @@
       </div>
     </div>
 
+    <!-- Mini-Tacho (Statistik-Vorschau) -->
     <div class="card">
-      <strong id="addTitle">Add New Word (US ↔ DE)</strong>
-      <div class="row">
-        <input id="enInput" type="text" placeholder="US English (e.g. afford, sidewalk)" />
+      <div class="gauge-row">
+        <svg width="68" height="40" viewBox="0 0 68 40" aria-hidden="true">
+          <path d="M 8 36 A 26 26 0 0 1 60 36" fill="none" stroke="#dfd8cb" stroke-width="7" stroke-linecap="round" />
+          <path id="gaugeArc" d="M 8 36 A 26 26 0 0 1 60 36" fill="none" stroke="#8c5a3c" stroke-width="7" stroke-linecap="round" stroke-dasharray="82" stroke-dashoffset="82" />
+        </svg>
+        <div>
+          <div id="gaugeText" class="gauge-val">0%</div>
+          <div id="gaugeSub" class="gauge-label">Session-Quote</div>
+        </div>
       </div>
-      <div class="row">
-        <input id="ipaEnInput" type="text" placeholder="US IPA (e.g. /əˈfɔːrd/)" />
+    </div>
+
+    <!-- Standardmäßig zugeklappt -->
+    <div class="card">
+      <div class="card-head">
+        <strong id="addTitle">Add New Word</strong>
+        <button id="toggleAddBtn" class="secondary" type="button">Öffnen</button>
       </div>
-      <div class="row">
-        <input id="deInput" type="text" placeholder="German (e.g. sich leisten können)" />
-      </div>
-      <div class="row">
-        <input id="ipaDeInput" type="text" placeholder="DE IPA (optional, e.g. /ˈʃɑ̃ːsə/)" />
-      </div>
-      <div id="dupHint" class="dup-hint"></div>
-      <div class="row">
-        <button id="autoFillBtn" class="secondary" type="button">Auto-Ausfüllen (KI)</button>
-        <button id="clearFormBtn" class="secondary" type="button">Leeren</button>
-      </div>
-      <div class="row">
-        <input id="posInput" type="text" placeholder="Wortart / POS (z. B. Verb, Noun [m])" />
-      </div>
-      <div class="row">
-        <input id="categoryInput" type="text" placeholder="Kategorie (z. B. Daily Life / Idioms)" />
-      </div>
-      <div class="row">
-        <textarea id="exampleEnInput" class="note-box" placeholder="Kurzer Beispielsatz (US English)"></textarea>
-      </div>
-      <div class="row">
-        <textarea id="exampleDeInput" class="note-box" placeholder="Übersetzung des Beispielsatzes (Deutsch)"></textarea>
-      </div>
-      <div class="row">
-        <button id="addBtn" class="save-cloud" type="button">Save to Cloud</button>
+      <div id="addSection" class="hidden" style="margin-top: 8px;">
+        <div class="row"><input id="enInput" type="text" placeholder="US English (e.g. afford)" /></div>
+        <div class="row"><input id="ipaEnInput" type="text" placeholder="US IPA (e.g. /əˈfɔːrd/)" /></div>
+        <div class="row"><input id="deInput" type="text" placeholder="German (e.g. sich leisten können)" /></div>
+        <div class="row"><input id="ipaDeInput" type="text" placeholder="DE IPA (optional)" /></div>
+        <div id="dupHint" class="dup-hint"></div>
+        <div class="row">
+          <button id="autoFillBtn" class="secondary" type="button">Auto-Ausfüllen (KI)</button>
+          <button id="clearFormBtn" class="secondary" type="button">Leeren</button>
+        </div>
+        <div class="row"><input id="posInput" type="text" placeholder="Wortart / POS (z. B. Verb)" /></div>
+        <div class="row"><input id="categoryInput" type="text" placeholder="Kategorie" /></div>
+        <div class="row"><textarea id="exampleEnInput" class="note-box" placeholder="Beispielsatz (US)"></textarea></div>
+        <div class="row"><textarea id="exampleDeInput" class="note-box" placeholder="Übersetzung (DE)"></textarea></div>
+        <div class="row"><button id="addBtn" class="save-cloud" type="button">Save to Cloud</button></div>
       </div>
     </div>
 
@@ -424,13 +420,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Hold-to-Peek Info Popover -->
-  <div id="peekPopover" class="peek-popover" role="tooltip">
-    <div id="peekTitle" class="peek-title">Beispiel &amp; Info</div>
-    <div id="peekExampleEn" class="peek-line"></div>
-    <div id="peekExampleDe" class="peek-line muted"></div>
   </div>
 
   <!-- Mode & Language Modal -->
@@ -454,7 +443,7 @@
     </div>
   </div>
 
-  <!-- Settings Modal (BYOK) -->
+  <!-- Settings Modal -->
   <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card">
       <div class="card-head">
@@ -509,21 +498,9 @@
   </script>
 
   <script type="module">
-
-    
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      addDoc,
-      deleteDoc,
-      doc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-
-    const infoExampleEnEl = document.getElementById("peekExampleEn");
-const infoExampleDeEl = document.getElementById("peekExampleDe");
     const firebaseConfig = {
       apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
       authDomain: "gemmi-language-trainer.firebaseapp.com",
@@ -538,32 +515,8 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
     const setStatus = window.__setAppStatus;
 
     const i18n = {
-      de: {
-        good: "Ok!",
-        next: "Weiter",
-        later: "Später",
-        audio: "Audio",
-        info: "Info (halten)",
-        frontHint: "Tippen zum Umdrehen",
-        backHint: "Nochmal tippen für Vorderseite",
-        showList: "Einblenden",
-        hideList: "Ausblenden",
-        listTitle: "Vocabulary List",
-        peekTitle: "Beispielsatz"
-      },
-      en: {
-        good: "Got It",
-        next: "Next",
-        later: "Later",
-        audio: "Audio",
-        info: "Info (hold)",
-        frontHint: "Tap to flip",
-        backHint: "Tap again for front",
-        showList: "Show",
-        hideList: "Hide",
-        listTitle: "Vocabulary List",
-        peekTitle: "Example"
-      }
+      de: { good: "Richtig", next: "Weiter", later: "Später", audio: "Audio", info: "Info (halten)", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Öffnen", closeAdd: "Schließen", showList: "Einblenden", hideList: "Ausblenden" },
+      en: { good: "Got It", next: "Next", later: "Later", audio: "Audio", info: "Info (hold)", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Open", closeAdd: "Close", showList: "Show", hideList: "Hide" }
     };
 
     const flipCardEl = document.getElementById("flipCard");
@@ -577,18 +530,19 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
     const backWordEl = document.getElementById("backWord");
     const backIpaEl = document.getElementById("backIpa");
     const backHintEl = document.getElementById("backHint");
+    const infoExampleEnEl = document.getElementById("infoExampleEn");
+    const infoExampleDeEl = document.getElementById("infoExampleDe");
 
+    const gaugeArcEl = document.getElementById("gaugeArc");
+    const gaugeTextEl = document.getElementById("gaugeText");
+
+    const addSectionEl = document.getElementById("addSection");
+    const toggleAddBtn = document.getElementById("toggleAddBtn");
     const wordListEl = document.getElementById("wordList");
     const wordCountEl = document.getElementById("wordCount");
     const listSectionEl = document.getElementById("listSection");
     const toggleListBtn = document.getElementById("toggleListBtn");
-    const listTitleEl = document.getElementById("listTitle");
     const dupHintEl = document.getElementById("dupHint");
-
-    const peekPopover = document.getElementById("peekPopover");
-    const peekTitleEl = document.getElementById("peekTitle");
-    const peekExampleEnEl = document.getElementById("peekExampleEn");
-    const peekExampleDeEl = document.getElementById("peekExampleDe");
 
     const openModeBtn = document.getElementById("openModeBtn");
     const closeModeBtn = document.getElementById("closeModeBtn");
@@ -626,17 +580,27 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
     let words = [];
     let currentIndex = 0;
     let showMeaning = false;
+    let addHidden = true;
     let listHidden = true;
     let direction = localStorage.getItem(DIR_STORAGE) || "us-de";
     let lang = localStorage.getItem(LANG_STORAGE) || "de";
     let mixedSide = "us-de";
     let autoFillToken = 0;
+    let rightCount = 0;
+    let totalCount = 0;
     const laterIds = new Set();
 
     directionSelect.value = direction;
     langSelect.value = lang;
     providerSelect.value = localStorage.getItem(PROVIDER_STORAGE) || "gemini";
     try { geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) {}
+
+    function updateGauge() {
+      const pct = totalCount ? Math.round((rightCount / totalCount) * 100) : 0;
+      gaugeTextEl.textContent = `${pct}%`;
+      const arcLen = 82;
+      gaugeArcEl.style.strokeDashoffset = String(arcLen - (arcLen * pct) / 100);
+    }
 
     function applyLabels() {
       const t = i18n[lang] || i18n.de;
@@ -647,11 +611,21 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
       infoHoldBtn.textContent = t.info;
       frontHintEl.textContent = t.frontHint;
       backHintEl.textContent = t.backHint;
-      listTitleEl.textContent = t.listTitle;
-      peekTitleEl.textContent = t.peekTitle;
+      toggleAddBtn.textContent = addHidden ? t.openAdd : t.closeAdd;
       toggleListBtn.textContent = listHidden ? t.showList : t.hideList;
     }
     applyLabels();
+
+    toggleAddBtn.onclick = () => {
+      addHidden = !addHidden;
+      addSectionEl.classList.toggle("hidden", addHidden);
+      applyLabels();
+    };
+    toggleListBtn.onclick = () => {
+      listHidden = !listHidden;
+      listSectionEl.classList.toggle("hidden", listHidden);
+      applyLabels();
+    };
 
     function bindModal(openBtn, closeBtn, modal) {
       openBtn.onclick = () => modal.classList.add("open");
@@ -661,20 +635,9 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
     bindModal(openModeBtn, closeModeBtn, modeModal);
     bindModal(openSettingsBtn, closeSettingsBtn, settingsModal);
 
-    directionSelect.onchange = () => {
-      direction = directionSelect.value;
-      localStorage.setItem(DIR_STORAGE, direction);
-      showMeaning = false;
-      renderActive();
-    };
-    langSelect.onchange = () => {
-      lang = langSelect.value;
-      localStorage.setItem(LANG_STORAGE, lang);
-      applyLabels();
-    };
-    providerSelect.onchange = () => {
-      localStorage.setItem(PROVIDER_STORAGE, providerSelect.value);
-    };
+    directionSelect.onchange = () => { direction = directionSelect.value; localStorage.setItem(DIR_STORAGE, direction); showMeaning = false; renderActive(); };
+    langSelect.onchange = () => { lang = langSelect.value; localStorage.setItem(LANG_STORAGE, lang); applyLabels(); };
+    providerSelect.onchange = () => { localStorage.setItem(PROVIDER_STORAGE, providerSelect.value); };
 
     saveKeyBtn.onclick = () => {
       const k = geminiKeyInput.value.trim();
@@ -683,38 +646,16 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
       setStatus("API key saved locally.", "ok");
       settingsModal.classList.remove("open");
     };
-    clearKeyBtn.onclick = () => {
-      localStorage.removeItem(GEMINI_KEY_STORAGE);
-      geminiKeyInput.value = "";
-      setStatus("Local API key cleared.", "info");
-    };
+    clearKeyBtn.onclick = () => { localStorage.removeItem(GEMINI_KEY_STORAGE); geminiKeyInput.value = ""; setStatus("Local API key cleared.", "info"); };
 
-    toggleListBtn.onclick = () => {
-      listHidden = !listHidden;
-      listSectionEl.classList.toggle("hidden", listHidden);
-      applyLabels();
-    };
-
-    function clearForm(invalidateFill = true) {
-      if (invalidateFill) autoFillToken += 1;
-      enInput.value = "";
-      ipaEnInput.value = "";
-      deInput.value = "";
-      ipaDeInput.value = "";
-      posInput.value = "";
-      categoryInput.value = "";
-      exampleEnInput.value = "";
-      exampleDeInput.value = "";
+    function clearForm(invalidate = true) {
+      if (invalidate) autoFillToken += 1;
+      [enInput, ipaEnInput, deInput, ipaDeInput, posInput, categoryInput, exampleEnInput, exampleDeInput].forEach((el) => { el.value = ""; });
       dupHintEl.style.display = "none";
     }
-    clearFormBtn.onclick = () => {
-      clearForm(true);
-      setStatus("Eingabefelder geleert.", "info");
-    };
+    clearFormBtn.onclick = () => { clearForm(true); setStatus("Eingabefelder geleert.", "info"); };
 
-    function normalizeTerm(str) {
-      return String(str || "").toLowerCase().replace(/\s+/g, " ").trim();
-    }
+    function normalizeTerm(str) { return String(str || "").toLowerCase().replace(/\s+/g, " ").trim(); }
     function findDuplicate(en, de) {
       const nEn = normalizeTerm(en);
       const nDe = normalizeTerm(de);
@@ -722,12 +663,8 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
     }
     function updateDupHint() {
       const dup = findDuplicate(enInput.value, deInput.value);
-      if (dup) {
-        dupHintEl.style.display = "block";
-        dupHintEl.textContent = `Bereits vorhanden: "${dup.en}" — ${dup.de || ""}`;
-      } else {
-        dupHintEl.style.display = "none";
-      }
+      dupHintEl.style.display = dup ? "block" : "none";
+      if (dup) dupHintEl.textContent = `Bereits vorhanden: "${dup.en}" — ${dup.de || ""}`;
     }
     enInput.addEventListener("input", () => { autoFillToken += 1; updateDupHint(); });
     deInput.addEventListener("input", () => { autoFillToken += 1; updateDupHint(); });
@@ -737,18 +674,13 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
       const filtered = base.filter((w) => !laterIds.has(w.id));
       return filtered.length ? filtered : base;
     }
-
     function currentCard() {
       const pool = activePool();
       if (!pool.length) return null;
       if (currentIndex >= pool.length) currentIndex = 0;
       return pool[currentIndex];
     }
-
-    function effectiveSide() {
-      if (direction === "mixed") return mixedSide;
-      return direction;
-    }
+    function effectiveSide() { return direction === "mixed" ? mixedSide : direction; }
 
     function renderActive() {
       const item = currentCard();
@@ -756,32 +688,19 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
       if (!item) {
         frontWordEl.textContent = "No active words yet";
         frontIpaEl.textContent = "";
-        backWordEl.textContent = "Add a word below to start drilling.";
+        backWordEl.textContent = "Open Add New Word to start.";
         backIpaEl.textContent = "";
         return;
       }
       const side = effectiveSide();
       const pos = item.pos || item.category || "Card";
       const cat = item.category || "";
-
       if (side === "de-us") {
-        frontDirEl.textContent = "DE → US";
-        frontPosEl.textContent = pos;
-        frontWordEl.textContent = item.de || "";
-        frontIpaEl.textContent = item.ipaDe || "";
-        backDirEl.textContent = "US";
-        backCatEl.textContent = cat;
-        backWordEl.textContent = item.en || "";
-        backIpaEl.textContent = item.ipa || "";
+        frontDirEl.textContent = "DE → US"; frontPosEl.textContent = pos; frontWordEl.textContent = item.de || ""; frontIpaEl.textContent = item.ipaDe || "";
+        backDirEl.textContent = "US"; backCatEl.textContent = cat; backWordEl.textContent = item.en || ""; backIpaEl.textContent = item.ipa || "";
       } else {
-        frontDirEl.textContent = "US → DE";
-        frontPosEl.textContent = pos;
-        frontWordEl.textContent = item.en || "";
-        frontIpaEl.textContent = item.ipa || "";
-        backDirEl.textContent = "DE";
-        backCatEl.textContent = cat;
-        backWordEl.textContent = item.de || "";
-        backIpaEl.textContent = item.ipaDe || "";
+        frontDirEl.textContent = "US → DE"; frontPosEl.textContent = pos; frontWordEl.textContent = item.en || ""; frontIpaEl.textContent = item.ipa || "";
+        backDirEl.textContent = "DE"; backCatEl.textContent = cat; backWordEl.textContent = item.de || ""; backIpaEl.textContent = item.ipaDe || "";
       }
     }
 
@@ -795,39 +714,38 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
         const ipa = item.ipa ? ` <span class="muted">${item.ipa}</span>` : "";
         left.innerHTML = `<strong>${item.en || ""}</strong>${ipa} — <span>${item.de || ""}</span>`;
         const del = document.createElement("button");
-        del.className = "del";
-        del.textContent = "Delete";
-        del.onclick = async () => {
-          try { await deleteDoc(doc(db, "vocab", item.id)); }
-          catch (err) { setStatus("Delete error: " + err.message, "err"); }
-        };
-        row.appendChild(left);
-        row.appendChild(del);
-        wordListEl.appendChild(row);
+        del.className = "del"; del.textContent = "Delete";
+        del.onclick = async () => { try { await deleteDoc(doc(db, "vocab", item.id)); } catch (err) { setStatus("Delete error: " + err.message, "err"); } };
+        row.appendChild(left); row.appendChild(del); wordListEl.appendChild(row);
       });
     }
 
-    function stepCard(markLater = false) {
+    function stepCard({ isRight = false, markLater = false } = {}) {
       const pool = activePool();
       if (!pool.length) return;
+      totalCount += 1;
+      if (isRight) rightCount += 1;
+      updateGauge();
       const item = pool[currentIndex % pool.length];
       if (markLater && item?.id) laterIds.add(item.id);
       showMeaning = false;
+      flipCardEl.classList.remove("is-info");
       currentIndex = (currentIndex + 1) % Math.max(1, activePool().length);
       mixedSide = Math.random() < 0.5 ? "us-de" : "de-us";
       renderActive();
     }
 
     function toggleFlip() {
+      if (flipCardEl.classList.contains("is-info")) return;
       showMeaning = !showMeaning;
       renderActive();
     }
     flipCardEl.onclick = toggleFlip;
     flipCardEl.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleFlip(); } };
 
-    goodBtn.onclick = () => stepCard(false);
-    nextBtn.onclick = () => stepCard(false);
-    laterBtn.onclick = () => stepCard(true);
+    goodBtn.onclick = () => stepCard({ isRight: true });
+    nextBtn.onclick = () => stepCard({ isRight: false });
+    laterBtn.onclick = () => stepCard({ markLater: true });
 
     audioBtn.onclick = () => {
       const item = currentCard();
@@ -842,88 +760,56 @@ const infoExampleDeEl = document.getElementById("peekExampleDe");
     };
 
     const startInfoPeek = (e) => {
-  e.preventDefault();
-  const item = currentCard();
-  if (!item) return;
-  infoExampleEnEl.textContent = item.exampleEn || "—";
-  infoExampleDeEl.textContent = item.exampleDe || "";
-  flipCardEl.classList.remove("is-flipped");
-  flipCardEl.classList.add("is-info");
-};
+      if (e) e.preventDefault();
+      const item = currentCard();
+      if (!item) return;
+      infoExampleEnEl.textContent = item.exampleEn || "—";
+      infoExampleDeEl.textContent = item.exampleDe || "";
+      flipCardEl.classList.remove("is-flipped");
+      flipCardEl.classList.add("is-info");
+    };
+    const endInfoPeek = () => { flipCardEl.classList.remove("is-info"); };
 
-const endInfoPeek = () => {
-  flipCardEl.classList.remove("is-info");
-};
-
-infoHoldBtn.addEventListener("pointerdown", startInfoPeek);
-infoHoldBtn.addEventListener("pointerup", endInfoPeek);
-infoHoldBtn.addEventListener("pointercancel", endInfoPeek);
-infoHoldBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+    infoHoldBtn.addEventListener("touchstart", (e) => { e.preventDefault(); startInfoPeek(e); }, { passive: false });
+    infoHoldBtn.addEventListener("pointerdown", startInfoPeek);
+    infoHoldBtn.addEventListener("pointerup", endInfoPeek);
+    infoHoldBtn.addEventListener("pointercancel", endInfoPeek);
+    infoHoldBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+    infoHoldBtn.addEventListener("selectstart", (e) => e.preventDefault());
 
     autoFillBtn.onclick = async () => {
-      const provider = providerSelect.value;
-      if (provider !== "gemini") {
-        setStatus(`Provider "${provider}" ist aktuell nur als Key-Feld vorgemerkt. Bitte Gemini wählen.`, "info");
-        return;
-      }
+      if (providerSelect.value !== "gemini") return setStatus("Bitte Gemini wählen.", "info");
       let apiKey = (geminiKeyInput.value || "").trim();
       if (!apiKey) { try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_) {} }
-      const en = enInput.value.trim();
-      const de = deInput.value.trim();
-      if (!apiKey) return setStatus("Kein API-Key gespeichert (oben rechts ⚙️).", "err");
+      const en = enInput.value.trim(); const de = deInput.value.trim();
+      if (!apiKey) return setStatus("Kein API-Key gespeichert.", "err");
       if (!en && !de) return setStatus("Erst Englisch oder Deutsch eingeben.", "err");
-
       const myToken = ++autoFillToken;
-      autoFillBtn.disabled = true;
-      setStatus("Auto-filling...", "info");
-
-      const prompt = [
-        "Fill this bilingual vocabulary card as strict JSON (no markdown).",
-        `Input EN: "${en}"`,
-        `Input DE: "${de}"`,
-        "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.",
-        "Keep exampleEn and exampleDe short (max 12 words each). No meta-commentary."
-      ].join("\n");
-
+      autoFillBtn.disabled = true; setStatus("Auto-filling...", "info");
+      const prompt = ["Fill this bilingual vocabulary card as strict JSON (no markdown).", `Input EN: "${en}"`, `Input DE: "${de}"`, "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.", "Keep examples short (max 12 words)."].join("\n");
       const models = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
       try {
-        let data = null;
-        let lastErr = "";
+        let data = null, lastErr = "";
         for (const model of models) {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
           });
           if (res.ok) { data = await res.json(); break; }
           lastErr = `${model} -> HTTP ${res.status}`;
           if (![404, 429, 503].includes(res.status)) break;
         }
         if (myToken !== autoFillToken) return;
-        if (!data) throw new Error(lastErr || "Keine Antwort.");
-
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = JSON.parse(raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
-
-        if (parsed.en) enInput.value = parsed.en;
-        if (parsed.ipa) ipaEnInput.value = parsed.ipa;
-        if (parsed.de) deInput.value = parsed.de;
-        if (parsed.ipaDe) ipaDeInput.value = parsed.ipaDe;
-        if (parsed.pos) posInput.value = parsed.pos;
-        if (parsed.category) categoryInput.value = parsed.category;
-        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
-        if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
-        updateDupHint();
-        setStatus("Auto-Ausfüllen OK – vor Save prüfen.", "ok");
+        if (!data) throw new Error(lastErr);
+        const parsed = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
+        if (parsed.en) enInput.value = parsed.en; if (parsed.ipa) ipaEnInput.value = parsed.ipa;
+        if (parsed.de) deInput.value = parsed.de; if (parsed.ipaDe) ipaDeInput.value = parsed.ipaDe;
+        if (parsed.pos) posInput.value = parsed.pos; if (parsed.category) categoryInput.value = parsed.category;
+        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn; if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+        updateDupHint(); setStatus("Auto-Ausfüllen OK.", "ok");
       } catch (err) {
         if (myToken === autoFillToken) setStatus("Auto-fill error: " + err.message, "err");
-      } finally {
-        autoFillBtn.disabled = false;
-      }
+      } finally { autoFillBtn.disabled = false; }
     };
 
     setStatus("Connecting to Firestore (v11.6.1)...", "info");
@@ -932,53 +818,32 @@ infoHoldBtn.addEventListener("contextmenu", (e) => e.preventDefault());
     const vocabRef = collection(db, "vocab");
 
     addBtn.onclick = async () => {
-      const en = enInput.value.trim();
-      const de = deInput.value.trim();
+      const en = enInput.value.trim(); const de = deInput.value.trim();
       if (!en || !de) return setStatus("Bitte Englisch und Deutsch ausfüllen.", "err");
       try {
         await addDoc(vocabRef, {
-          en,
-          ipa: ipaEnInput.value.trim(),
-          de,
-          ipaDe: ipaDeInput.value.trim(),
-          pos: posInput.value.trim(),
-          category: categoryInput.value.trim(),
-          exampleEn: exampleEnInput.value.trim(),
-          exampleDe: exampleDeInput.value.trim(),
-          paused: false,
-          createdAt: Date.now()
+          en, ipa: ipaEnInput.value.trim(), de, ipaDe: ipaDeInput.value.trim(),
+          pos: posInput.value.trim(), category: categoryInput.value.trim(),
+          exampleEn: exampleEnInput.value.trim(), exampleDe: exampleDeInput.value.trim(),
+          paused: false, createdAt: Date.now()
         });
-        clearForm(true);
-        setStatus("Saved to Firestore.", "ok");
-      } catch (err) {
-        setStatus("Save error: " + err.message, "err");
-      }
+        clearForm(true); setStatus("Saved to Firestore.", "ok");
+      } catch (err) { setStatus("Save error: " + err.message, "err"); }
     };
 
     exportJsonBtn.onclick = () => {
       const blob = new Blob([JSON.stringify(words, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `gemmi-lt-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      const a = document.createElement("a"); a.href = url; a.download = `gemmi-lt-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
       setStatus(`Exported ${words.length} words.`, "ok");
     };
 
-    onSnapshot(
-      vocabRef,
-      (snap) => {
-        words = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
-        updateDupHint();
-        renderActive();
-        renderList();
-      },
-      (err) => setStatus("Firestore error: " + err.message, "err")
-    );
+    onSnapshot(vocabRef, (snap) => {
+      words = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
+      updateDupHint(); renderActive(); renderList();
+    }, (err) => setStatus("Firestore error: " + err.message, "err"));
   </script>
 </body>
 </html>
