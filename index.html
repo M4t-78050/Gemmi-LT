@@ -12,7 +12,7 @@
       --bg: #e7e1d6;
       --card: #f5f1ea;
       --card-back: #ede6da;
-      --card-info: #e8e1d5;
+      --card-info: #eae3d6;
       --surface: #dfd8cb;
       --text: #25221f;
       --muted: #665f57;
@@ -184,7 +184,7 @@
       touch-action: none;
     }
 
-    /* Feste 3D-Flip-Karte (horizontal + vertikaler Info-Peek von oben nach unten) */
+    /* Feste 3D-Flip-Karte (nur 2 Flächen: Front + Back) */
     .flip-scene {
       perspective: 1100px;
       height: 210px;
@@ -195,11 +195,10 @@
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
     }
     .flip-card.is-flipped { transform: rotateY(180deg); }
-    .flip-card.is-info { transform: rotateX(-180deg); }
     .flip-face {
       position: absolute;
       inset: 0;
@@ -218,10 +217,32 @@
       transform: rotateY(180deg);
       background: linear-gradient(180deg, #f1ebe0 0%, var(--card-back) 100%);
     }
-    .flip-info {
-      transform: rotateX(-180deg);
-      background: linear-gradient(180deg, #eee8dc 0%, var(--card-info) 100%);
+
+    /* Eigenes vertikales Info-Overlay (klappt von oben nach unten rein) */
+    .info-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      padding: 16px;
+      border: 1.5px solid var(--accent);
+      background: linear-gradient(180deg, #f3eee4 0%, var(--card-info) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transform-origin: top center;
+      transform: rotateX(-90deg);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      z-index: 5;
     }
+    .flip-scene.is-info-open .info-overlay {
+      transform: rotateX(0deg);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
     .card-meta {
       display: flex;
       justify-content: space-between;
@@ -322,7 +343,7 @@
     <div id="syncStatus" class="status">Starting app...</div>
 
     <div class="card">
-      <div class="flip-scene">
+      <div id="flipScene" class="flip-scene">
         <div id="flipCard" class="flip-card" role="button" tabindex="0" aria-label="Karte umdrehen">
           <div class="flip-face">
             <div class="card-meta">
@@ -346,17 +367,18 @@
             </div>
             <div id="backHint" class="muted">Tap to flip back</div>
           </div>
-          <div class="flip-face flip-info">
-            <div class="card-meta">
-              <span>INFO</span>
-              <span>EXAMPLE</span>
-            </div>
-            <div>
-              <div id="infoExampleEn" class="info-example">—</div>
-              <div id="infoExampleDe" class="muted"></div>
-            </div>
-            <div class="muted">Loslassen zum Schließen</div>
+        </div>
+
+        <div id="infoOverlay" class="info-overlay" aria-hidden="true">
+          <div class="card-meta">
+            <span>INFO</span>
+            <span>EXAMPLE</span>
           </div>
+          <div>
+            <div id="infoExampleEn" class="info-example">—</div>
+            <div id="infoExampleDe" class="muted"></div>
+          </div>
+          <div class="muted">Loslassen zum Schließen</div>
         </div>
       </div>
 
@@ -529,6 +551,7 @@
       en: { good: "Got It", next: "Next", later: "Later", audio: "Audio", info: "Info (hold)", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Open", closeAdd: "Close", showList: "Show", hideList: "Hide" }
     };
 
+    const flipSceneEl = document.getElementById("flipScene");
     const flipCardEl = document.getElementById("flipCard");
     const frontDirEl = document.getElementById("frontDir");
     const frontPosEl = document.getElementById("frontPos");
@@ -762,15 +785,15 @@
       if (markLater && item?.id) laterIds.add(item.id);
       showMeaning = false;
       activeInfoPointerId = null;
-      flipCardEl.classList.remove("is-info");
+      flipSceneEl.classList.remove("is-info-open");
       currentIndex = (currentIndex + 1) % Math.max(1, activePool().length);
       mixedSide = Math.random() < 0.5 ? "us-de" : "de-us";
       renderActive();
     }
 
     function toggleFlip() {
-      flipCardEl.classList.remove("is-info");
       activeInfoPointerId = null;
+      flipSceneEl.classList.remove("is-info-open");
       showMeaning = !showMeaning;
       renderActive();
     }
@@ -799,9 +822,7 @@
       if (!item) return;
       infoExampleEnEl.textContent = item.exampleEn || "Kein Beispielsatz gespeichert.";
       infoExampleDeEl.textContent = item.exampleDe || "";
-      showMeaning = false;
-      flipCardEl.classList.remove("is-flipped");
-      flipCardEl.classList.add("is-info");
+      flipSceneEl.classList.add("is-info-open");
       if (e && typeof e.pointerId === "number" && infoHoldBtn.setPointerCapture) {
         activeInfoPointerId = e.pointerId;
         try { infoHoldBtn.setPointerCapture(e.pointerId); } catch (_) {}
@@ -810,7 +831,7 @@
     function closeInfoPeek(e) {
       if (e && activeInfoPointerId !== null && e.pointerId !== activeInfoPointerId) return;
       activeInfoPointerId = null;
-      flipCardEl.classList.remove("is-info");
+      flipSceneEl.classList.remove("is-info-open");
     }
 
     infoHoldBtn.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
