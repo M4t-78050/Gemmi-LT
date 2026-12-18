@@ -200,6 +200,7 @@
     }
     .flip-card.is-flipped { transform: rotateY(180deg); }
     .flip-card.is-info { transform: rotateX(180deg); }
+    .flip-card.is-flipped.is-info { transform: rotateY(180deg) rotateX(180deg); }
     .flip-face {
       position: absolute;
       inset: 0;
@@ -247,6 +248,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      min-height: 1.2em;
     }
     .info-example { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
     .muted { color: var(--muted); font-size: 0.86rem; }
@@ -340,7 +342,7 @@
               <span id="backCat">Details</span>
             </div>
             <div>
-              <div id="backWord" class="word-main">Add a word below to start drilling.</div>
+              <div id="backWord" class="word-main">Open Add New Word to start.</div>
               <div id="backIpa" class="word-ipa"></div>
             </div>
             <div id="backHint" class="muted">Tap to flip back</div>
@@ -394,13 +396,13 @@
         <div class="row"><input id="enInput" type="text" placeholder="US English (e.g. afford)" /></div>
         <div class="row"><input id="ipaEnInput" type="text" placeholder="US IPA (e.g. /əˈfɔːrd/)" /></div>
         <div class="row"><input id="deInput" type="text" placeholder="German (e.g. sich leisten können)" /></div>
-        <div class="row"><input id="ipaDeInput" type="text" placeholder="DE IPA (optional)" /></div>
+        <div class="row"><input id="ipaDeInput" type="text" placeholder="DE IPA (optional, z. B. /ˈfoːɐ̯ʃlaːk/)" /></div>
         <div id="dupHint" class="dup-hint"></div>
         <div class="row">
           <button id="autoFillBtn" class="secondary" type="button">Auto-Ausfüllen (KI)</button>
           <button id="clearFormBtn" class="secondary" type="button">Leeren</button>
         </div>
-        <div class="row"><input id="posInput" type="text" placeholder="Wortart / POS (z. B. Verb)" /></div>
+        <div class="row"><input id="posInput" type="text" placeholder="Wortart / POS (z. B. Verb, Noun)" /></div>
         <div class="row"><input id="categoryInput" type="text" placeholder="Kategorie" /></div>
         <div class="row"><textarea id="exampleEnInput" class="note-box" placeholder="Beispielsatz (US)"></textarea></div>
         <div class="row"><textarea id="exampleDeInput" class="note-box" placeholder="Übersetzung (DE)"></textarea></div>
@@ -514,6 +516,15 @@
     const LANG_STORAGE = "gemmi_lt_lang";
     const setStatus = window.__setAppStatus;
 
+    const POS_DE = {
+      noun: "Substantiv",
+      verb: "Verb",
+      adjective: "Adjektiv",
+      adverb: "Adverb",
+      phrase: "Wendung",
+      idiom: "Redewendung"
+    };
+
     const i18n = {
       de: { good: "Richtig", next: "Weiter", later: "Später", audio: "Audio", info: "Info (halten)", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Öffnen", closeAdd: "Schließen", showList: "Einblenden", hideList: "Ausblenden" },
       en: { good: "Got It", next: "Next", later: "Later", audio: "Audio", info: "Info (hold)", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Open", closeAdd: "Close", showList: "Show", hideList: "Hide" }
@@ -588,12 +599,22 @@
     let autoFillToken = 0;
     let rightCount = 0;
     let totalCount = 0;
+    let activeInfoPointerId = null;
     const laterIds = new Set();
 
     directionSelect.value = direction;
     langSelect.value = lang;
     providerSelect.value = localStorage.getItem(PROVIDER_STORAGE) || "gemini";
     try { geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) {}
+
+    function formatPos(rawPos, side) {
+      const clean = String(rawPos || "").trim();
+      if (!clean) return "Card";
+      if (side === "de-us") {
+        return POS_DE[clean.toLowerCase()] || clean;
+      }
+      return clean.toUpperCase();
+    }
 
     function updateGauge() {
       const pct = totalCount ? Math.round((rightCount / totalCount) * 100) : 0;
@@ -693,14 +714,26 @@
         return;
       }
       const side = effectiveSide();
-      const pos = item.pos || item.category || "Card";
+      const posLabel = formatPos(item.pos || item.category, side);
       const cat = item.category || "";
       if (side === "de-us") {
-        frontDirEl.textContent = "DE → US"; frontPosEl.textContent = pos; frontWordEl.textContent = item.de || ""; frontIpaEl.textContent = item.ipaDe || "";
-        backDirEl.textContent = "US"; backCatEl.textContent = cat; backWordEl.textContent = item.en || ""; backIpaEl.textContent = item.ipa || "";
+        frontDirEl.textContent = "DE → US";
+        frontPosEl.textContent = posLabel;
+        frontWordEl.textContent = item.de || "";
+        frontIpaEl.textContent = item.ipaDe || "";
+        backDirEl.textContent = "US";
+        backCatEl.textContent = cat;
+        backWordEl.textContent = item.en || "";
+        backIpaEl.textContent = item.ipa || "";
       } else {
-        frontDirEl.textContent = "US → DE"; frontPosEl.textContent = pos; frontWordEl.textContent = item.en || ""; frontIpaEl.textContent = item.ipa || "";
-        backDirEl.textContent = "DE"; backCatEl.textContent = cat; backWordEl.textContent = item.de || ""; backIpaEl.textContent = item.ipaDe || "";
+        frontDirEl.textContent = "US → DE";
+        frontPosEl.textContent = posLabel;
+        frontWordEl.textContent = item.en || "";
+        frontIpaEl.textContent = item.ipa || "";
+        backDirEl.textContent = "DE";
+        backCatEl.textContent = cat;
+        backWordEl.textContent = item.de || "";
+        backIpaEl.textContent = item.ipaDe || "";
       }
     }
 
@@ -729,6 +762,7 @@
       const item = pool[currentIndex % pool.length];
       if (markLater && item?.id) laterIds.add(item.id);
       showMeaning = false;
+      activeInfoPointerId = null;
       flipCardEl.classList.remove("is-info");
       currentIndex = (currentIndex + 1) % Math.max(1, activePool().length);
       mixedSide = Math.random() < 0.5 ? "us-de" : "de-us";
@@ -759,21 +793,29 @@
       window.speechSynthesis.speak(u);
     };
 
-    const startInfoPeek = (e) => {
+    function openInfoPeek(e) {
       if (e) e.preventDefault();
       const item = currentCard();
       if (!item) return;
-      infoExampleEnEl.textContent = item.exampleEn || "—";
+      infoExampleEnEl.textContent = item.exampleEn || "Kein Beispielsatz gespeichert.";
       infoExampleDeEl.textContent = item.exampleDe || "";
-      flipCardEl.classList.remove("is-flipped");
       flipCardEl.classList.add("is-info");
-    };
-    const endInfoPeek = () => { flipCardEl.classList.remove("is-info"); };
+      if (e && typeof e.pointerId === "number" && infoHoldBtn.setPointerCapture) {
+        activeInfoPointerId = e.pointerId;
+        try { infoHoldBtn.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+    function closeInfoPeek(e) {
+      if (e && activeInfoPointerId !== null && e.pointerId !== activeInfoPointerId) return;
+      activeInfoPointerId = null;
+      flipCardEl.classList.remove("is-info");
+    }
 
-    infoHoldBtn.addEventListener("touchstart", (e) => { e.preventDefault(); startInfoPeek(e); }, { passive: false });
-    infoHoldBtn.addEventListener("pointerdown", startInfoPeek);
-    infoHoldBtn.addEventListener("pointerup", endInfoPeek);
-    infoHoldBtn.addEventListener("pointercancel", endInfoPeek);
+    infoHoldBtn.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
+    infoHoldBtn.addEventListener("pointerdown", openInfoPeek);
+    infoHoldBtn.addEventListener("pointerup", closeInfoPeek);
+    infoHoldBtn.addEventListener("pointercancel", closeInfoPeek);
+    infoHoldBtn.addEventListener("lostpointercapture", closeInfoPeek);
     infoHoldBtn.addEventListener("contextmenu", (e) => e.preventDefault());
     infoHoldBtn.addEventListener("selectstart", (e) => e.preventDefault());
 
@@ -786,7 +828,14 @@
       if (!en && !de) return setStatus("Erst Englisch oder Deutsch eingeben.", "err");
       const myToken = ++autoFillToken;
       autoFillBtn.disabled = true; setStatus("Auto-filling...", "info");
-      const prompt = ["Fill this bilingual vocabulary card as strict JSON (no markdown).", `Input EN: "${en}"`, `Input DE: "${de}"`, "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.", "Keep examples short (max 12 words)."].join("\n");
+      const prompt = [
+        "Fill this bilingual vocabulary card as strict JSON (no markdown).",
+        `Input EN: "${en}"`,
+        `Input DE: "${de}"`,
+        "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.",
+        "Always fill ipaDe with standard German IPA (e.g. /ˈfoːɐ̯ʃlaːk/).",
+        "Keep examples short (max 12 words)."
+      ].join("\n");
       const models = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
       try {
         let data = null, lastErr = "";
