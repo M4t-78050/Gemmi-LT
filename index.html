@@ -125,10 +125,11 @@
       line-height: 1.4;
       resize: vertical;
     }
-    button, .icon-btn {
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
+    button, button *, .icon-btn, .icon-btn * {
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
     }
@@ -183,7 +184,6 @@
     }
     #infoHoldBtn { touch-action: none; }
 
-    /* Feste 3D-Flip-Karte (nur Vorder- & Rückseite) */
     .flip-scene {
       perspective: 1100px;
       height: 210px;
@@ -219,7 +219,6 @@
       background: linear-gradient(180deg, #f1ebe0 0%, var(--card-back) 100%);
     }
 
-    /* Info-Panel: vertikales Klappen von oben nach unten (ohne 3D-Kollision mit Front/Back) */
     .info-overlay {
       position: absolute;
       inset: 0;
@@ -276,7 +275,6 @@
     .info-example { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
     .muted { color: var(--muted); font-size: 0.86rem; }
 
-    /* Kleiner Tacho (Gauge) */
     .gauge-row {
       display: flex;
       align-items: center;
@@ -392,11 +390,10 @@
       </div>
       <div class="row">
         <button id="audioBtn" class="secondary" type="button">Audio</button>
-        <button id="infoHoldBtn" class="secondary" type="button">Info (halten)</button>
+        <button id="infoHoldBtn" class="secondary" type="button">Info</button>
       </div>
     </div>
 
-    <!-- Mini-Tacho (Statistik-Vorschau) -->
     <div class="card">
       <div class="gauge-row">
         <svg width="68" height="40" viewBox="0 0 68 40" aria-hidden="true">
@@ -410,7 +407,6 @@
       </div>
     </div>
 
-    <!-- Standardmäßig zugeklappt -->
     <div class="card">
       <div class="card-head">
         <strong id="addTitle">Add New Word</strong>
@@ -448,7 +444,6 @@
     </div>
   </div>
 
-  <!-- Mode & Language Modal -->
   <div id="modeModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
     <div class="modal-card">
       <div class="card-head">
@@ -469,7 +464,6 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
   <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card">
       <div class="card-head">
@@ -542,16 +536,18 @@
 
     const POS_DE = {
       noun: "Substantiv",
+      substantiv: "Substantiv",
       verb: "Verb",
       adjective: "Adjektiv",
+      adjektiv: "Adjektiv",
       adverb: "Adverb",
       phrase: "Wendung",
       idiom: "Redewendung"
     };
 
     const i18n = {
-      de: { good: "Richtig", next: "Weiter", later: "Später", audio: "Audio", info: "Info (halten)", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Öffnen", closeAdd: "Schließen", showList: "Einblenden", hideList: "Ausblenden" },
-      en: { good: "Got It", next: "Next", later: "Later", audio: "Audio", info: "Info (hold)", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Open", closeAdd: "Close", showList: "Show", hideList: "Hide" }
+      de: { good: "Richtig", next: "Weiter", later: "Später", audio: "Audio", info: "Info", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Öffnen", closeAdd: "Schließen", showList: "Einblenden", hideList: "Ausblenden" },
+      en: { good: "Got It", next: "Next", later: "Later", audio: "Audio", info: "Info", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Open", closeAdd: "Close", showList: "Show", hideList: "Hide" }
     };
 
     const flipSceneEl = document.getElementById("flipScene");
@@ -632,10 +628,11 @@
     providerSelect.value = localStorage.getItem(PROVIDER_STORAGE) || "gemini";
     try { geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) {}
 
-    function formatPos(rawPos, side) {
+    function formatPos(rawPos, targetLang) {
       const clean = String(rawPos || "").trim();
       if (!clean) return "Card";
-      if (side === "de-us") return POS_DE[clean.toLowerCase()] || clean;
+      const key = clean.toLowerCase();
+      if (targetLang === "de") return POS_DE[key] || clean;
       return clean.toUpperCase();
     }
 
@@ -660,10 +657,15 @@
     }
     applyLabels();
 
-    // Textauswahl auf allen Buttons blocken
     document.querySelectorAll("button, .icon-btn").forEach((btn) => {
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
       btn.addEventListener("selectstart", (e) => e.preventDefault());
+      btn.addEventListener("touchstart", () => {
+        if (window.getSelection) {
+          const sel = window.getSelection();
+          if (sel && sel.removeAllRanges) sel.removeAllRanges();
+        }
+      }, { passive: true });
     });
 
     toggleAddBtn.onclick = () => { addHidden = !addHidden; addSectionEl.classList.toggle("hidden", addHidden); applyLabels(); };
@@ -732,14 +734,26 @@
         return;
       }
       const side = effectiveSide();
-      const posLabel = formatPos(item.pos || item.category, side);
+      const rawPos = item.pos || "";
       const cat = item.category || "";
       if (side === "de-us") {
-        frontDirEl.textContent = "DE → US"; frontPosEl.textContent = posLabel; frontWordEl.textContent = item.de || ""; frontIpaEl.textContent = item.ipaDe || "";
-        backDirEl.textContent = "US"; backCatEl.textContent = cat; backWordEl.textContent = item.en || ""; backIpaEl.textContent = item.ipa || "";
+        frontDirEl.textContent = "DE → US";
+        frontPosEl.textContent = formatPos(rawPos, "de");
+        frontWordEl.textContent = item.de || "";
+        frontIpaEl.textContent = item.ipaDe || "";
+        backDirEl.textContent = "US";
+        backCatEl.textContent = formatPos(rawPos, "en") || cat;
+        backWordEl.textContent = item.en || "";
+        backIpaEl.textContent = item.ipa || "";
       } else {
-        frontDirEl.textContent = "US → DE"; frontPosEl.textContent = posLabel; frontWordEl.textContent = item.en || ""; frontIpaEl.textContent = item.ipa || "";
-        backDirEl.textContent = "DE"; backCatEl.textContent = cat; backWordEl.textContent = item.de || ""; backIpaEl.textContent = item.ipaDe || "";
+        frontDirEl.textContent = "US → DE";
+        frontPosEl.textContent = formatPos(rawPos, "en");
+        frontWordEl.textContent = item.en || "";
+        frontIpaEl.textContent = item.ipa || "";
+        backDirEl.textContent = "DE";
+        backCatEl.textContent = formatPos(rawPos, "de") || cat;
+        backWordEl.textContent = item.de || "";
+        backIpaEl.textContent = item.ipaDe || "";
       }
     }
 
@@ -813,7 +827,6 @@
       flipSceneEl.classList.remove("is-info-open");
     }
 
-    infoHoldBtn.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
     infoHoldBtn.addEventListener("pointerdown", openInfoPeek);
     infoHoldBtn.addEventListener("pointerup", closeInfoPeek);
     infoHoldBtn.addEventListener("pointercancel", closeInfoPeek);
