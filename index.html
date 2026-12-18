@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Gemmi-L-Trainer" />
-  <title>Gemmi-L-Trainer</title>
+  <meta name="apple-mobile-web-app-title" content="Gemmi-LT" />
+  <title>Gemmi-LT</title>
   <style>
     :root {
       --bg: #e7e1d6;
@@ -17,8 +17,9 @@
       --muted: #665f57;
       --accent: #8c5a3c;
       --accent-ink: #fdfbf7;
-      --ok: #3f6f52;
-      --ok-ink: #f6fbf8;
+      --rose: #b97a82;
+      --rose-border: #8e565e;
+      --rose-ink: #fff9fa;
       --warn: #b57b2b;
       --warn-ink: #241806;
       --err: #9e3832;
@@ -144,7 +145,16 @@
       border-color: var(--border);
     }
     button.warn { background: var(--warn); color: var(--warn-ink); }
-    button.ok { background: var(--ok); color: var(--ok-ink); }
+    button.rose {
+      background: var(--rose);
+      color: var(--rose-ink);
+      border-color: var(--rose-border);
+      box-shadow: 0 3px 0 var(--rose-border);
+    }
+    button.rose:active {
+      transform: translateY(3px);
+      box-shadow: 0 0 0 var(--rose-border);
+    }
     button.save-cloud {
       background: #d8d4cc;
       color: #1f1c18;
@@ -164,10 +174,10 @@
       font-size: 0.82rem;
     }
 
-    /* Quartett Flip-Card */
+    /* Flip-Card */
     .flip-scene {
       perspective: 1100px;
-      margin-top: 8px;
+      margin-top: 4px;
     }
     .flip-card {
       position: relative;
@@ -198,7 +208,7 @@
       transform: rotateY(180deg);
       background: linear-gradient(180deg, #f1ebe0 0%, var(--card-back) 100%);
     }
-    .quartett-top {
+    .card-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -276,8 +286,8 @@
       <div class="brand">
         <div class="logo-badge" aria-hidden="true">GL</div>
         <div>
-          <h1>Gemmi-L-Trainer</h1>
-          <div class="sub">American English Drill &amp; Cloud Sync</div>
+          <h1>Gemmi-LT</h1>
+          <div class="sub">AI Trainer US English &harr; German</div>
         </div>
       </div>
       <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
@@ -289,8 +299,8 @@
       <div class="flip-scene">
         <div id="flipCard" class="flip-card" role="button" tabindex="0" aria-label="Karte umdrehen">
           <div class="flip-face">
-            <div class="quartett-top">
-              <span>Quartett · US</span>
+            <div class="card-meta">
+              <span>US &harr; DE</span>
               <span id="frontCategory">Card</span>
             </div>
             <div>
@@ -300,8 +310,8 @@
             <div class="muted">Tippen zum Umdrehen</div>
           </div>
           <div class="flip-face flip-back">
-            <div class="quartett-top">
-              <span>Rückseite · DE</span>
+            <div class="card-meta">
+              <span>US &harr; DE</span>
               <span id="backCategory">Details</span>
             </div>
             <div>
@@ -314,10 +324,9 @@
       </div>
 
       <div class="row">
-        <button id="revealBtn" class="secondary" type="button">Flip Card</button>
-        <button id="goodBtn" class="ok" type="button">Got It</button>
-        <button id="hardBtn" class="warn" type="button">Hard</button>
-        <button id="pauseBtn" class="secondary" type="button">Pause Word</button>
+        <button id="goodBtn" class="rose" type="button">Got It</button>
+        <button id="nextBtn" class="warn" type="button">Next</button>
+        <button id="skipBtn" class="secondary" type="button">Skip</button>
       </div>
     </div>
 
@@ -420,7 +429,6 @@
       getFirestore,
       collection,
       addDoc,
-      updateDoc,
       deleteDoc,
       doc,
       onSnapshot
@@ -468,15 +476,15 @@
     const addBtn = document.getElementById("addBtn");
     const exportJsonBtn = document.getElementById("exportJsonBtn");
 
-    const revealBtn = document.getElementById("revealBtn");
     const goodBtn = document.getElementById("goodBtn");
-    const hardBtn = document.getElementById("hardBtn");
-    const pauseBtn = document.getElementById("pauseBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const skipBtn = document.getElementById("skipBtn");
 
     let words = [];
     let currentIndex = 0;
     let showMeaning = false;
     let listHidden = true;
+    const skippedIds = new Set();
 
     function autoGrow(el) {
       if (!el) return;
@@ -567,7 +575,8 @@
     const vocabRef = collection(db, "vocab");
 
     function activePool() {
-      return words.filter((w) => !w.paused);
+      const filtered = words.filter((w) => !w.paused && !skippedIds.has(w.id));
+      return filtered.length ? filtered : words.filter((w) => !w.paused);
     }
 
     function formatNote(item) {
@@ -634,208 +643,4 @@
     autoFillBtn.onclick = async () => {
       let apiKey = (geminiKeyInput.value || "").trim();
       if (!apiKey) {
-        try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_) {}
-      }
-      const en = enInput.value.trim();
-      const de = deInput.value.trim();
-
-      if (!apiKey) {
-        setStatus("Kein Gemini API-Key gespeichert (oben rechts ⚙️).", "err");
-        return;
-      }
-      if (!en && !de) {
-        setStatus("Erst Englisch oder Deutsch eingeben.", "err");
-        return;
-      }
-
-      const dup = findDuplicate(en, de);
-      if (dup && !confirm(`"${dup.en}" existiert schon (${dup.de}). Trotzdem KI ausführen?`)) {
-        setStatus("Auto-fill wegen Duplikat abgebrochen.", "info");
-        return;
-      }
-
-      autoFillBtn.disabled = true;
-      setStatus("Auto-filling with Gemini...", "info");
-
-      const prompt = [
-        "Complete this American English vocabulary card as strict JSON (no markdown).",
-        `Input EN: "${en}"`,
-        `Input DE: "${de}"`,
-        "Return keys: en, ipa, de, category, usNote, exampleEn, exampleDe. Use General American IPA in slashes."
-      ].join("\n");
-
-      const models = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
-
-      try {
-        let data = null;
-        let lastErr = "";
-
-        for (const model of models) {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: "Strict American English tutor. No British English. JSON only." }]
-              },
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          });
-
-          if (res.ok) {
-            data = await res.json();
-            break;
-          }
-          lastErr = `${model} -> HTTP ${res.status}: ${await res.text()}`;
-          if (![404, 429, 503].includes(res.status)) break;
-        }
-
-        if (!data) throw new Error(lastErr || "Keine Antwort von Gemini.");
-
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const clean = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-        const parsed = JSON.parse(clean);
-
-        if (parsed.en) enInput.value = parsed.en;
-        if (parsed.ipa) ipaInput.value = parsed.ipa;
-        if (parsed.de) deInput.value = parsed.de;
-        if (parsed.category) categoryInput.value = parsed.category;
-        if (parsed.usNote) usNoteInput.value = parsed.usNote;
-        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
-        if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
-
-        autoGrow(exampleEnInput);
-        autoGrow(exampleDeInput);
-        updateDupHint();
-
-        setStatus("Auto-Ausfüllen OK – bitte vor Save prüfen.", "ok");
-      } catch (err) {
-        setStatus("Auto-fill error: " + err.message, "err");
-      } finally {
-        autoFillBtn.disabled = false;
-      }
-    };
-
-    addBtn.onclick = async () => {
-      const en = enInput.value.trim();
-      const ipa = ipaInput.value.trim();
-      const de = deInput.value.trim();
-      const category = categoryInput.value.trim();
-      const usNote = usNoteInput.value.trim();
-      const exampleEn = exampleEnInput.value.trim();
-      const exampleDe = exampleDeInput.value.trim();
-      const note = [ipa, category, usNote, exampleEn, exampleDe].filter(Boolean).join(" | ");
-
-      if (!en || !de) {
-        setStatus("Please enter both English and German meaning.", "err");
-        return;
-      }
-
-      const dup = findDuplicate(en, de);
-      if (dup && !confirm(`"${dup.en}" existiert schon (${dup.de}). Trotzdem speichern?`)) {
-        setStatus("Duplicate skipped.", "info");
-        return;
-      }
-
-      try {
-        setStatus("Saving to Firestore...", "info");
-        await addDoc(vocabRef, {
-          en,
-          ipa,
-          de,
-          category,
-          usNote,
-          exampleEn,
-          exampleDe,
-          note,
-          paused: false,
-          createdAt: Date.now()
-        });
-        enInput.value = "";
-        ipaInput.value = "";
-        deInput.value = "";
-        categoryInput.value = "";
-        usNoteInput.value = "";
-        exampleEnInput.value = "";
-        exampleDeInput.value = "";
-        autoGrow(exampleEnInput);
-        autoGrow(exampleDeInput);
-        updateDupHint();
-        setStatus("Saved to Firestore (gemmi-language-trainer).", "ok");
-      } catch (err) {
-        setStatus("Save error: " + err.message, "err");
-      }
-    };
-
-    exportJsonBtn.onclick = () => {
-      const payload = JSON.stringify(words, null, 2);
-      const blob = new Blob([payload], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `gemmi-lt-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      setStatus(`Exported ${words.length} words to JSON.`, "ok");
-    };
-
-    function toggleFlip() {
-      showMeaning = !showMeaning;
-      renderActive();
-    }
-    revealBtn.onclick = toggleFlip;
-    flipCardEl.onclick = toggleFlip;
-    flipCardEl.onkeydown = (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        toggleFlip();
-      }
-    };
-
-    goodBtn.onclick = () => {
-      showMeaning = false;
-      currentIndex += 1;
-      renderActive();
-    };
-
-    hardBtn.onclick = () => {
-      showMeaning = false;
-      currentIndex += 1;
-      renderActive();
-    };
-
-    pauseBtn.onclick = async () => {
-      const pool = activePool();
-      if (!pool.length) return;
-      const item = pool[currentIndex % pool.length];
-      try {
-        await updateDoc(doc(db, "vocab", item.id), { paused: !item.paused });
-        showMeaning = false;
-        renderActive();
-      } catch (err) {
-        setStatus("Update error: " + err.message, "err");
-      }
-    };
-
-    onSnapshot(
-      vocabRef,
-      (snap) => {
-        words = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
-        updateDupHint();
-        renderActive();
-        renderList();
-      },
-      (err) => {
-        setStatus("Firestore error: " + err.message, "err");
-      }
-    );
-  </script>
-</body>
-</html>
+        try { apiKey = (localStorage.getItem(GEMINI_KEY
