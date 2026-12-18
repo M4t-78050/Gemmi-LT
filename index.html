@@ -108,7 +108,7 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
     input, textarea, select {
       width: 100%;
       padding: 10px 12px;
@@ -125,6 +125,15 @@
       line-height: 1.4;
       resize: vertical;
     }
+    .check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .check-inline input { width: auto; margin: 0; }
     button, button *, .icon-btn, .icon-btn * {
       -webkit-user-select: none !important;
       -moz-user-select: none !important;
@@ -275,11 +284,7 @@
     .info-example { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
     .muted { color: var(--muted); font-size: 0.86rem; }
 
-    .gauge-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .gauge-row { display: flex; align-items: center; gap: 12px; }
     .gauge-label { font-size: 0.84rem; color: var(--muted); }
     .gauge-val { font-weight: 700; font-size: 1rem; }
 
@@ -413,16 +418,25 @@
         <button id="toggleAddBtn" class="secondary" type="button">Öffnen</button>
       </div>
       <div id="addSection" class="hidden" style="margin-top: 8px;">
-        <div class="row"><input id="enInput" type="text" placeholder="US English (e.g. afford)" /></div>
-        <div class="row"><input id="ipaEnInput" type="text" placeholder="US IPA (e.g. /əˈfɔːrd/)" /></div>
-        <div class="row"><input id="deInput" type="text" placeholder="German (e.g. sich leisten können)" /></div>
-        <div class="row"><input id="ipaDeInput" type="text" placeholder="DE IPA (optional, z. B. /ˈfoːɐ̯ʃlaːk/)" /></div>
+        <!-- 1. Begriffe oben -->
+        <div class="row"><input id="enInput" type="text" placeholder="US English (z. B. environment)" /></div>
+        <div class="row"><input id="deInput" type="text" placeholder="Deutsch (z. B. Umwelt)" /></div>
         <div id="dupHint" class="dup-hint"></div>
+
+        <!-- 2. Auto-Trigger darunter -->
         <div class="row">
           <button id="autoFillBtn" class="secondary" type="button">Auto-Ausfüllen (KI)</button>
           <button id="clearFormBtn" class="secondary" type="button">Leeren</button>
+          <label class="check-inline">
+            <input id="bgAutoFillToggle" type="checkbox" />
+            Verdeckt auto-füllen
+          </label>
         </div>
-        <div class="row"><input id="posInput" type="text" placeholder="Wortart / POS (z. B. Verb, Noun)" /></div>
+
+        <!-- 3. Automatisch ausgefüllte Felder darunter -->
+        <div class="row"><input id="ipaEnInput" type="text" placeholder="US IPA (z. B. /ɪnˈvaɪrənmənt/)" /></div>
+        <div class="row"><input id="ipaDeInput" type="text" placeholder="DE IPA (z. B. /ˈʊmvɛlt/)" /></div>
+        <div class="row"><input id="posInput" type="text" placeholder="Wortart / POS (z. B. noun / Substantiv)" /></div>
         <div class="row"><input id="categoryInput" type="text" placeholder="Kategorie" /></div>
         <div class="row"><textarea id="exampleEnInput" class="note-box" placeholder="Beispielsatz (US)"></textarea></div>
         <div class="row"><textarea id="exampleDeInput" class="note-box" placeholder="Übersetzung (DE)"></textarea></div>
@@ -532,6 +546,7 @@
     const PROVIDER_STORAGE = "gemmi_lt_ai_provider";
     const DIR_STORAGE = "gemmi_lt_direction";
     const LANG_STORAGE = "gemmi_lt_lang";
+    const BG_AUTO_STORAGE = "gemmi_lt_bg_autofill";
     const setStatus = window.__setAppStatus;
 
     const POS_DE = {
@@ -591,8 +606,8 @@
     const clearKeyBtn = document.getElementById("clearKeyBtn");
 
     const enInput = document.getElementById("enInput");
-    const ipaEnInput = document.getElementById("ipaEnInput");
     const deInput = document.getElementById("deInput");
+    const ipaEnInput = document.getElementById("ipaEnInput");
     const ipaDeInput = document.getElementById("ipaDeInput");
     const posInput = document.getElementById("posInput");
     const categoryInput = document.getElementById("categoryInput");
@@ -600,6 +615,7 @@
     const exampleDeInput = document.getElementById("exampleDeInput");
     const autoFillBtn = document.getElementById("autoFillBtn");
     const clearFormBtn = document.getElementById("clearFormBtn");
+    const bgAutoFillToggle = document.getElementById("bgAutoFillToggle");
     const addBtn = document.getElementById("addBtn");
     const exportJsonBtn = document.getElementById("exportJsonBtn");
 
@@ -618,6 +634,7 @@
     let lang = localStorage.getItem(LANG_STORAGE) || "de";
     let mixedSide = "us-de";
     let autoFillToken = 0;
+    let bgAutoFillTimer = null;
     let rightCount = 0;
     let totalCount = 0;
     let activeInfoPointerId = null;
@@ -626,6 +643,7 @@
     directionSelect.value = direction;
     langSelect.value = lang;
     providerSelect.value = localStorage.getItem(PROVIDER_STORAGE) || "gemini";
+    bgAutoFillToggle.checked = localStorage.getItem(BG_AUTO_STORAGE) === "1";
     try { geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) {}
 
     function formatPos(rawPos, targetLang) {
@@ -682,6 +700,7 @@
     directionSelect.onchange = () => { direction = directionSelect.value; localStorage.setItem(DIR_STORAGE, direction); showMeaning = false; renderActive(); };
     langSelect.onchange = () => { lang = langSelect.value; localStorage.setItem(LANG_STORAGE, lang); applyLabels(); };
     providerSelect.onchange = () => { localStorage.setItem(PROVIDER_STORAGE, providerSelect.value); };
+    bgAutoFillToggle.onchange = () => { localStorage.setItem(BG_AUTO_STORAGE, bgAutoFillToggle.checked ? "1" : "0"); };
 
     saveKeyBtn.onclick = () => {
       const k = geminiKeyInput.value.trim();
@@ -692,9 +711,16 @@
     };
     clearKeyBtn.onclick = () => { localStorage.removeItem(GEMINI_KEY_STORAGE); geminiKeyInput.value = ""; setStatus("Local API key cleared.", "info"); };
 
+    function clearDerivedFields() {
+      [ipaEnInput, ipaDeInput, posInput, categoryInput, exampleEnInput, exampleDeInput].forEach((el) => { el.value = ""; });
+    }
+
     function clearForm(invalidate = true) {
       if (invalidate) autoFillToken += 1;
-      [enInput, ipaEnInput, deInput, ipaDeInput, posInput, categoryInput, exampleEnInput, exampleDeInput].forEach((el) => { el.value = ""; });
+      if (bgAutoFillTimer) { clearTimeout(bgAutoFillTimer); bgAutoFillTimer = null; }
+      enInput.value = "";
+      deInput.value = "";
+      clearDerivedFields();
       dupHintEl.style.display = "none";
     }
     clearFormBtn.onclick = () => { clearForm(true); setStatus("Eingabefelder geleert.", "info"); };
@@ -709,8 +735,20 @@
       dupHintEl.style.display = dup ? "block" : "none";
       if (dup) dupHintEl.textContent = `Bereits vorhanden: "${dup.en}" — ${dup.de || ""}`;
     }
-    enInput.addEventListener("input", () => { autoFillToken += 1; updateDupHint(); });
-    deInput.addEventListener("input", () => { autoFillToken += 1; updateDupHint(); });
+
+    function handleTermInput(changedSide) {
+      autoFillToken += 1;
+      if (bgAutoFillTimer) { clearTimeout(bgAutoFillTimer); bgAutoFillTimer = null; }
+      if (changedSide === "en" && !enInput.value.trim()) deInput.value = "";
+      if (changedSide === "de" && !deInput.value.trim()) enInput.value = "";
+      clearDerivedFields();
+      updateDupHint();
+      if (bgAutoFillToggle.checked && (enInput.value.trim() || deInput.value.trim())) {
+        bgAutoFillTimer = setTimeout(() => runAutoFill({ silent: true }), 900);
+      }
+    }
+    enInput.addEventListener("input", () => handleTermInput("en"));
+    deInput.addEventListener("input", () => handleTermInput("de"));
 
     function activePool() {
       const base = words.filter((w) => !w.paused);
@@ -832,16 +870,28 @@
     infoHoldBtn.addEventListener("pointercancel", closeInfoPeek);
     infoHoldBtn.addEventListener("lostpointercapture", closeInfoPeek);
 
-    autoFillBtn.onclick = async () => {
-      if (providerSelect.value !== "gemini") return setStatus("Bitte Gemini wählen.", "info");
+    async function runAutoFill({ silent = false } = {}) {
+      if (providerSelect.value !== "gemini") {
+        if (!silent) setStatus("Bitte Gemini wählen.", "info");
+        return;
+      }
       let apiKey = (geminiKeyInput.value || "").trim();
       if (!apiKey) { try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_) {} }
       const en = enInput.value.trim(); const de = deInput.value.trim();
-      if (!apiKey) return setStatus("Kein API-Key gespeichert.", "err");
-      if (!en && !de) return setStatus("Erst Englisch oder Deutsch eingeben.", "err");
+      if (!apiKey) { if (!silent) setStatus("Kein API-Key gespeichert.", "err"); return; }
+      if (!en && !de) { if (!silent) setStatus("Erst Englisch oder Deutsch eingeben.", "err"); return; }
+
       const myToken = ++autoFillToken;
-      autoFillBtn.disabled = true; setStatus("Auto-filling...", "info");
-      const prompt = ["Fill this bilingual vocabulary card as strict JSON (no markdown).", `Input EN: "${en}"`, `Input DE: "${de}"`, "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.", "Always fill ipaDe with standard German IPA (e.g. /ˈfoːɐ̯ʃlaːk/).", "Keep examples short (max 12 words)."].join("\n");
+      autoFillBtn.disabled = true;
+      if (!silent) setStatus("Auto-filling...", "info");
+      const prompt = [
+        "Fill this bilingual vocabulary card as strict JSON (no markdown).",
+        `Input EN: "${en}"`,
+        `Input DE: "${de}"`,
+        "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.",
+        "Always fill ipaDe with standard German IPA (e.g. /ˈʊmvɛlt/).",
+        "Keep examples short (max 12 words)."
+      ].join("\n");
       const models = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
       try {
         let data = null, lastErr = "";
@@ -857,15 +907,21 @@
         if (myToken !== autoFillToken) return;
         if (!data) throw new Error(lastErr);
         const parsed = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
-        if (parsed.en) enInput.value = parsed.en; if (parsed.ipa) ipaEnInput.value = parsed.ipa;
-        if (parsed.de) deInput.value = parsed.de; if (parsed.ipaDe) ipaDeInput.value = parsed.ipaDe;
-        if (parsed.pos) posInput.value = parsed.pos; if (parsed.category) categoryInput.value = parsed.category;
-        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn; if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
-        updateDupHint(); setStatus("Auto-Ausfüllen OK.", "ok");
+        if (!en && parsed.en) enInput.value = parsed.en;
+        if (!de && parsed.de) deInput.value = parsed.de;
+        if (parsed.ipa) ipaEnInput.value = parsed.ipa;
+        if (parsed.ipaDe) ipaDeInput.value = parsed.ipaDe;
+        if (parsed.pos) posInput.value = parsed.pos;
+        if (parsed.category) categoryInput.value = parsed.category;
+        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
+        if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+        updateDupHint();
+        if (!silent) setStatus("Auto-Ausfüllen OK.", "ok");
       } catch (err) {
-        if (myToken === autoFillToken) setStatus("Auto-fill error: " + err.message, "err");
+        if (myToken === autoFillToken && !silent) setStatus("Auto-fill error: " + err.message, "err");
       } finally { autoFillBtn.disabled = false; }
-    };
+    }
+    autoFillBtn.onclick = () => runAutoFill({ silent: false });
 
     setStatus("Connecting to Firestore (v11.6.1)...", "info");
     const app = initializeApp(firebaseConfig);
