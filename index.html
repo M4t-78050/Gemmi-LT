@@ -32,11 +32,13 @@
     .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
     .status {
       font-size: 0.85rem;
-      padding: 8px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       background: #172554;
       color: #bae6fd;
       margin-bottom: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .card {
       background: var(--card);
@@ -157,6 +159,33 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      const statusEl = document.getElementById("syncStatus");
+      window.__setAppStatus = function (text, type) {
+        if (!statusEl) return;
+        statusEl.textContent = text;
+        if (type === "ok") {
+          statusEl.style.background = "#052e16";
+          statusEl.style.color = "#bbf7d0";
+        } else if (type === "err") {
+          statusEl.style.background = "#450a0a";
+          statusEl.style.color = "#fecaca";
+        } else {
+          statusEl.style.background = "#172554";
+          statusEl.style.color = "#bae6fd";
+        }
+      };
+      window.addEventListener("error", function (e) {
+        window.__setAppStatus("Script error: " + (e.message || "unknown"), "err");
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        const msg = e.reason && e.reason.message ? e.reason.message : String(e.reason || "promise error");
+        window.__setAppStatus("Async error: " + msg, "err");
+      });
+    })();
+  </script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
@@ -177,8 +206,8 @@
     };
 
     const GEMINI_KEY_STORAGE = "gemmi_lt_gemini_api_key";
+    const setStatus = window.__setAppStatus;
 
-    const statusEl = document.getElementById("syncStatus");
     const currentEnEl = document.getElementById("currentEn");
     const currentDeEl = document.getElementById("currentDe");
     const currentNoteEl = document.getElementById("currentNote");
@@ -208,7 +237,9 @@
     let currentIndex = 0;
     let showMeaning = false;
 
-    geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+    try {
+      geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+    } catch (_) {}
 
     saveKeyBtn.onclick = () => {
       const k = geminiKeyInput.value.trim();
@@ -225,20 +256,6 @@
       geminiKeyInput.value = "";
       setStatus("Local Gemini API key cleared.", "info");
     };
-
-    function setStatus(text, type = "info") {
-      statusEl.textContent = text;
-      if (type === "ok") {
-        statusEl.style.background = "#052e16";
-        statusEl.style.color = "#bbf7d0";
-      } else if (type === "err") {
-        statusEl.style.background = "#450a0a";
-        statusEl.style.color = "#fecaca";
-      } else {
-        statusEl.style.background = "#172554";
-        statusEl.style.color = "#bae6fd";
-      }
-    }
 
     setStatus("Connecting to Firestore (v11.6.1)...", "info");
 
@@ -304,76 +321,81 @@
     }
 
     autoFillBtn.onclick = async () => {
-  const apiKey = (geminiKeyInput.value || localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
-  const en = enInput.value.trim();
-  const de = deInput.value.trim();
-
-  if (!apiKey) {
-    setStatus("Kein Gemini API-Key gespeichert.", "err");
-    return;
-  }
-  if (!en && !de) {
-    setStatus("Erst Englisch oder Deutsch eingeben.", "err");
-    return;
-  }
-
-  autoFillBtn.disabled = true;
-  setStatus("Teste Gemini API...", "info");
-
-  const prompt = [
-    "Complete this American English vocabulary card as strict JSON (no markdown).",
-    `Input EN: "${en}"`,
-    `Input DE: "${de}"`,
-    "Return keys: en, de, category, usNote, exampleEn, exampleDe."
-  ].join("\n");
-
-  const models = ["gemini-3.5-flash-lite"];
-
-  try {
-    let data = null;
-    let lastErr = "";
-
-    for (const model of models) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: "Strict American English tutor. No British English. JSON only." }]
-          },
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
-
-      if (res.ok) {
-        data = await res.json();
-        break;
+      let apiKey = (geminiKeyInput.value || "").trim();
+      if (!apiKey) {
+        try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_) {}
       }
-      lastErr = `${model} -> HTTP ${res.status}: ${await res.text()}`;
-    }
+      const en = enInput.value.trim();
+      const de = deInput.value.trim();
 
-    if (!data) throw new Error(lastErr || "Keine Antwort von Gemini.");
+      if (!apiKey) {
+        setStatus("Kein Gemini API-Key gespeichert.", "err");
+        return;
+      }
+      if (!en && !de) {
+        setStatus("Erst Englisch oder Deutsch eingeben.", "err");
+        return;
+      }
 
-    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const clean = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-    const parsed = JSON.parse(clean);
+      autoFillBtn.disabled = true;
+      setStatus("Auto-filling with Gemini...", "info");
 
-    if (parsed.en) enInput.value = parsed.en;
-    if (parsed.de) deInput.value = parsed.de;
-    if (parsed.category) categoryInput.value = parsed.category;
-    if (parsed.usNote) usNoteInput.value = parsed.usNote;
-    if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
-    if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+      const prompt = [
+        "Complete this American English vocabulary card as strict JSON (no markdown).",
+        `Input EN: "${en}"`,
+        `Input DE: "${de}"`,
+        "Return keys: en, de, category, usNote, exampleEn, exampleDe."
+      ].join("\n");
 
-    setStatus("Auto-Ausfüllen OK – bitte vor Save prüfen.", "ok");
-  } catch (err) {
-    setStatus("Auto-fill error: " + err.message, "err");
-  } finally {
-    autoFillBtn.disabled = false;
-  }
-};
+      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+
+      try {
+        let data = null;
+        let lastErr = "";
+
+        for (const model of models) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: "Strict American English tutor. No British English. JSON only." }]
+              },
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+
+          if (res.ok) {
+            data = await res.json();
+            break;
+          }
+          lastErr = `${model} -> HTTP ${res.status}: ${await res.text()}`;
+          if (res.status !== 404) break;
+        }
+
+        if (!data) throw new Error(lastErr || "Keine Antwort von Gemini.");
+
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const clean = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+        const parsed = JSON.parse(clean);
+
+        if (parsed.en) enInput.value = parsed.en;
+        if (parsed.de) deInput.value = parsed.de;
+        if (parsed.category) categoryInput.value = parsed.category;
+        if (parsed.usNote) usNoteInput.value = parsed.usNote;
+        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
+        if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+
+        setStatus("Auto-Ausfüllen OK – bitte vor Save prüfen.", "ok");
+      } catch (err) {
+        setStatus("Auto-fill error: " + err.message, "err");
+      } finally {
+        autoFillBtn.disabled = false;
+      }
+    };
+
     addBtn.onclick = async () => {
       const en = enInput.value.trim();
       const de = deInput.value.trim();
