@@ -304,20 +304,6 @@
     }
 
     autoFillBtn.onclick = async () => {
-      const apiKey = (geminiKeyInput.value || localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
-      const en = enInput.value.trim();
-      const de = deInput.value.trim();
-
-      if (!apiKey) {
-        setStatus("Save your Gemini API key locally first.", "err");
-        return;
-      }
-      if (!en && !de) {
-        setStatus("Enter an English or German word first.", "err");
-        return;
-      }
-
-autoFillBtn.onclick = async () => {
   const apiKey = (geminiKeyInput.value || localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
   const en = enInput.value.trim();
   const de = deInput.value.trim();
@@ -366,7 +352,6 @@ autoFillBtn.onclick = async () => {
         break;
       }
       lastErr = `${model} -> HTTP ${res.status}: ${await res.text()}`;
-      if (res.status !== 404) break;
     }
 
     if (!data) throw new Error(lastErr || "Keine Antwort von Gemini.");
@@ -389,7 +374,6 @@ autoFillBtn.onclick = async () => {
     autoFillBtn.disabled = false;
   }
 };
-
     addBtn.onclick = async () => {
       const en = enInput.value.trim();
       const de = deInput.value.trim();
