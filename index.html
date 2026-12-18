@@ -184,7 +184,7 @@
       touch-action: none;
     }
 
-    /* Feste 3D-Flip-Karte (horizontal + vertikaler Info-Peek) */
+    /* Feste 3D-Flip-Karte (horizontal + vertikaler Info-Peek von oben nach unten) */
     .flip-scene {
       perspective: 1100px;
       height: 210px;
@@ -199,8 +199,7 @@
       cursor: pointer;
     }
     .flip-card.is-flipped { transform: rotateY(180deg); }
-    .flip-card.is-info { transform: rotateX(180deg); }
-    .flip-card.is-flipped.is-info { transform: rotateY(180deg) rotateX(180deg); }
+    .flip-card.is-info { transform: rotateX(-180deg); }
     .flip-face {
       position: absolute;
       inset: 0;
@@ -220,7 +219,7 @@
       background: linear-gradient(180deg, #f1ebe0 0%, var(--card-back) 100%);
     }
     .flip-info {
-      transform: rotateX(180deg);
+      transform: rotateX(-180deg);
       background: linear-gradient(180deg, #eee8dc 0%, var(--card-info) 100%);
     }
     .card-meta {
@@ -770,7 +769,8 @@
     }
 
     function toggleFlip() {
-      if (flipCardEl.classList.contains("is-info")) return;
+      flipCardEl.classList.remove("is-info");
+      activeInfoPointerId = null;
       showMeaning = !showMeaning;
       renderActive();
     }
@@ -799,6 +799,8 @@
       if (!item) return;
       infoExampleEnEl.textContent = item.exampleEn || "Kein Beispielsatz gespeichert.";
       infoExampleDeEl.textContent = item.exampleDe || "";
+      showMeaning = false;
+      flipCardEl.classList.remove("is-flipped");
       flipCardEl.classList.add("is-info");
       if (e && typeof e.pointerId === "number" && infoHoldBtn.setPointerCapture) {
         activeInfoPointerId = e.pointerId;
