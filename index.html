@@ -643,4 +643,204 @@
     autoFillBtn.onclick = async () => {
       let apiKey = (geminiKeyInput.value || "").trim();
       if (!apiKey) {
-        try { apiKey = (localStorage.getItem(GEMINI_KEY
+        try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_) {}
+      }
+      const en = enInput.value.trim();
+      const de = deInput.value.trim();
+
+      if (!apiKey) {
+        setStatus("Kein Gemini API-Key gespeichert (oben rechts ⚙️).", "err");
+        return;
+      }
+      if (!en && !de) {
+        setStatus("Erst Englisch oder Deutsch eingeben.", "err");
+        return;
+      }
+
+      const dup = findDuplicate(en, de);
+      if (dup && !confirm(`"${dup.en}" existiert schon (${dup.de}). Trotzdem KI ausführen?`)) {
+        setStatus("Auto-fill wegen Duplikat abgebrochen.", "info");
+        return;
+      }
+
+      autoFillBtn.disabled = true;
+      setStatus("Auto-filling with Gemini...", "info");
+
+      const prompt = [
+        "Complete this American English vocabulary card as strict JSON (no markdown).",
+        `Input EN: "${en}"`,
+        `Input DE: "${de}"`,
+        "Return keys: en, ipa, de, category, usNote, exampleEn, exampleDe. Use General American IPA in slashes."
+      ].join("\n");
+
+      const models = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
+
+      try {
+        let data = null;
+        let lastErr = "";
+
+        for (const model of models) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: "Strict American English tutor. No British English. JSON only." }]
+              },
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+
+          if (res.ok) {
+            data = await res.json();
+            break;
+          }
+          lastErr = `${model} -> HTTP ${res.status}: ${await res.text()}`;
+          if (![404, 429, 503].includes(res.status)) break;
+        }
+
+        if (!data) throw new Error(lastErr || "Keine Antwort von Gemini.");
+
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const clean = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+        const parsed = JSON.parse(clean);
+
+        if (parsed.en) enInput.value = parsed.en;
+        if (parsed.ipa) ipaInput.value = parsed.ipa;
+        if (parsed.de) deInput.value = parsed.de;
+        if (parsed.category) categoryInput.value = parsed.category;
+        if (parsed.usNote) usNoteInput.value = parsed.usNote;
+        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
+        if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+
+        autoGrow(exampleEnInput);
+        autoGrow(exampleDeInput);
+        updateDupHint();
+
+        setStatus("Auto-Ausfüllen OK – bitte vor Save prüfen.", "ok");
+      } catch (err) {
+        setStatus("Auto-fill error: " + err.message, "err");
+      } finally {
+        autoFillBtn.disabled = false;
+      }
+    };
+
+    addBtn.onclick = async () => {
+      const en = enInput.value.trim();
+      const ipa = ipaInput.value.trim();
+      const de = deInput.value.trim();
+      const category = categoryInput.value.trim();
+      const usNote = usNoteInput.value.trim();
+      const exampleEn = exampleEnInput.value.trim();
+      const exampleDe = exampleDeInput.value.trim();
+      const note = [ipa, category, usNote, exampleEn, exampleDe].filter(Boolean).join(" | ");
+
+      if (!en || !de) {
+        setStatus("Please enter both English and German meaning.", "err");
+        return;
+      }
+
+      const dup = findDuplicate(en, de);
+      if (dup && !confirm(`"${dup.en}" existiert schon (${dup.de}). Trotzdem speichern?`)) {
+        setStatus("Duplicate skipped.", "info");
+        return;
+      }
+
+      try {
+        setStatus("Saving to Firestore...", "info");
+        await addDoc(vocabRef, {
+          en,
+          ipa,
+          de,
+          category,
+          usNote,
+          exampleEn,
+          exampleDe,
+          note,
+          paused: false,
+          createdAt: Date.now()
+        });
+        enInput.value = "";
+        ipaInput.value = "";
+        deInput.value = "";
+        categoryInput.value = "";
+        usNoteInput.value = "";
+        exampleEnInput.value = "";
+        exampleDeInput.value = "";
+        autoGrow(exampleEnInput);
+        autoGrow(exampleDeInput);
+        updateDupHint();
+        setStatus("Saved to Firestore (gemmi-language-trainer).", "ok");
+      } catch (err) {
+        setStatus("Save error: " + err.message, "err");
+      }
+    };
+
+    exportJsonBtn.onclick = () => {
+      const payload = JSON.stringify(words, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gemmi-lt-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus(`Exported ${words.length} words to JSON.`, "ok");
+    };
+
+    function toggleFlip() {
+      showMeaning = !showMeaning;
+      renderActive();
+    }
+    flipCardEl.onclick = toggleFlip;
+    flipCardEl.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleFlip();
+      }
+    };
+
+    goodBtn.onclick = () => {
+      showMeaning = false;
+      currentIndex += 1;
+      renderActive();
+    };
+
+    nextBtn.onclick = () => {
+      showMeaning = false;
+      currentIndex += 1;
+      renderActive();
+    };
+
+    skipBtn.onclick = () => {
+      const pool = activePool();
+      if (!pool.length) return;
+      const item = pool[currentIndex % pool.length];
+      if (item && item.id) skippedIds.add(item.id);
+      showMeaning = false;
+      renderActive();
+      setStatus(`"${item?.en || "Card"}" für diese Session übersprungen.`, "info");
+    };
+
+    onSnapshot(
+      vocabRef,
+      (snap) => {
+        words = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
+        updateDupHint();
+        renderActive();
+        renderList();
+      },
+      (err) => {
+        setStatus("Firestore error: " + err.message, "err");
+      }
+    );
+  </script>
+</body>
+</html>
