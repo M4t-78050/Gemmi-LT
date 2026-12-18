@@ -509,6 +509,8 @@
   </script>
 
   <script type="module">
+
+    
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getFirestore,
@@ -519,6 +521,9 @@
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+
+    const infoExampleEnEl = document.getElementById("peekExampleEn");
+const infoExampleDeEl = document.getElementById("peekExampleDe");
     const firebaseConfig = {
       apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
       authDomain: "gemmi-language-trainer.firebaseapp.com",
@@ -534,7 +539,7 @@
 
     const i18n = {
       de: {
-        good: "Richtig",
+        good: "Ok!",
         next: "Weiter",
         later: "Später",
         audio: "Audio",
