@@ -17,6 +17,7 @@
       --ok: #22c55e;
       --warn: #f59e0b;
       --err: #ef4444;
+      --border: rgba(255,255,255,0.12);
     }
     * { box-sizing: border-box; }
     body {
@@ -25,11 +26,38 @@
       background: var(--bg);
       color: var(--text);
       padding: 16px;
-      padding-bottom: 64px;
+      padding-bottom: 72px;
     }
     .wrap { max-width: 720px; margin: 0 auto; }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
     h1 { font-size: 1.4rem; margin: 0 0 4px; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+    .icon-btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 12px;
+      width: 44px;
+      height: 44px;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 0 #0b1120;
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 0 0 #0b1120;
+    }
     .status {
       font-size: 0.85rem;
       padding: 10px 12px;
@@ -45,7 +73,14 @@
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 14px;
-      border: 1px solid rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     input, textarea {
@@ -58,7 +93,13 @@
       font-size: 1rem;
       font-family: inherit;
     }
-    textarea { resize: vertical; min-height: 60px; }
+    textarea.note-box {
+      min-height: 112px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      resize: vertical;
+      overflow-y: hidden;
+    }
     button {
       padding: 10px 14px;
       border-radius: 10px;
@@ -68,14 +109,41 @@
       cursor: pointer;
       background: var(--accent);
       color: #082f49;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.12s ease;
+    }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     button.secondary { background: #334155; color: var(--text); }
     button.warn { background: var(--warn); color: #1f1300; }
     button.ok { background: var(--ok); color: #052e16; }
+    button.save-cloud {
+      background: #cbd5e1;
+      color: #0f172a;
+      border: 1.5px solid #64748b;
+      box-shadow: 0 4px 0 #475569;
+    }
+    button.save-cloud:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #475569;
+      background: #94a3b8;
+    }
     button.del { background: #450a0a; color: #fecaca; padding: 6px 10px; font-size: 0.82rem; }
-    .word-en { font-size: 1.5rem; font-weight: 700; margin: 6px 0; }
+    .word-en { font-size: 1.5rem; font-weight: 700; margin: 6px 0 2px; }
+    .word-ipa { font-size: 0.98rem; color: #7dd3fc; margin-bottom: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .word-de { font-size: 1.15rem; color: #cbd5e1; margin-bottom: 8px; }
     .muted { color: var(--muted); font-size: 0.88rem; }
+    .dup-hint {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      display: none;
+    }
     .list-item {
       display: flex;
       justify-content: space-between;
@@ -92,28 +160,44 @@
       background: #334155;
       color: #e2e8f0;
     }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>Gemmi-L-Trainer</h1>
-    <div class="sub">American English Drill &amp; Cloud Sync</div>
-    <div id="syncStatus" class="status">Starting app...</div>
-
-    <div class="card">
-      <strong>Gemini API Key (local only)</strong>
-      <div class="row">
-        <input id="geminiKeyInput" type="password" placeholder="Paste AI Studio key (never committed)" autocomplete="off" />
+    <div class="top-bar">
+      <div>
+        <h1>Gemmi-L-Trainer</h1>
+        <div class="sub">American English Drill &amp; Cloud Sync</div>
       </div>
-      <div class="row">
-        <button id="saveKeyBtn" class="secondary" type="button">Save Key Locally</button>
-        <button id="clearKeyBtn" class="secondary" type="button">Clear Key</button>
-      </div>
+      <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
     </div>
+
+    <div id="syncStatus" class="status">Starting app...</div>
 
     <div class="card">
       <div class="muted">Active Word</div>
       <div id="currentEn" class="word-en">No active words yet</div>
+      <div id="currentIpa" class="word-ipa"></div>
       <div id="currentDe" class="word-de">Add a word below to start drilling.</div>
       <div id="currentNote" class="muted"></div>
       <div class="row">
@@ -130,8 +214,12 @@
         <input id="enInput" type="text" placeholder="American English (e.g. sidewalk, take a rain check)" />
       </div>
       <div class="row">
+        <input id="ipaInput" type="text" placeholder="US IPA (e.g. /ˈsaɪdˌwɔːk/)" />
+      </div>
+      <div class="row">
         <input id="deInput" type="text" placeholder="German meaning" />
       </div>
+      <div id="dupHint" class="dup-hint"></div>
       <div class="row">
         <button id="autoFillBtn" class="secondary" type="button">Auto-Ausfüllen (KI)</button>
       </div>
@@ -142,20 +230,44 @@
         <input id="usNoteInput" type="text" placeholder="US Note (e.g. US standard; UK: pavement)" />
       </div>
       <div class="row">
-        <textarea id="exampleEnInput" placeholder="Example sentence (US English)"></textarea>
+        <textarea id="exampleEnInput" class="note-box" placeholder="Example sentence (US English)"></textarea>
       </div>
       <div class="row">
-        <textarea id="exampleDeInput" placeholder="Example translation (German)"></textarea>
+        <textarea id="exampleDeInput" class="note-box" placeholder="Example translation / explanation (German)"></textarea>
       </div>
       <div class="row">
-        <button id="addBtn" type="button">Save to Cloud</button>
-        <button id="exportJsonBtn" class="secondary" type="button">JSON Export</button>
+        <button id="addBtn" class="save-cloud" type="button">Save to Cloud</button>
       </div>
     </div>
 
     <div class="card">
-      <strong>Vocabulary List (<span id="wordCount">0</span>)</strong>
-      <div id="wordList" style="margin-top: 8px;"></div>
+      <div class="card-head">
+        <strong>Vocabulary List (<span id="wordCount">0</span>)</strong>
+        <button id="toggleListBtn" class="secondary" type="button">Ausblenden</button>
+      </div>
+      <div id="listSection" style="margin-top: 8px;">
+        <div id="wordList"></div>
+        <div class="row" style="margin-top: 14px;">
+          <button id="exportJsonBtn" class="secondary" type="button">JSON Export</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="card-head">
+        <strong id="settingsTitle">Settings · Gemini API Key</strong>
+        <button id="closeSettingsBtn" class="secondary" type="button">Schließen</button>
+      </div>
+      <p class="muted" style="margin: 8px 0 0;">Wird nur lokal im Browser (<code>localStorage</code>) gespeichert.</p>
+      <div class="row">
+        <input id="geminiKeyInput" type="password" placeholder="Paste AI Studio key (never committed)" autocomplete="off" />
+      </div>
+      <div class="row">
+        <button id="saveKeyBtn" class="secondary" type="button">Save Key Locally</button>
+        <button id="clearKeyBtn" class="secondary" type="button">Clear Key</button>
+      </div>
     </div>
   </div>
 
@@ -209,16 +321,25 @@
     const setStatus = window.__setAppStatus;
 
     const currentEnEl = document.getElementById("currentEn");
+    const currentIpaEl = document.getElementById("currentIpa");
     const currentDeEl = document.getElementById("currentDe");
     const currentNoteEl = document.getElementById("currentNote");
     const wordListEl = document.getElementById("wordList");
     const wordCountEl = document.getElementById("wordCount");
+    const listSectionEl = document.getElementById("listSection");
+    const toggleListBtn = document.getElementById("toggleListBtn");
+    const dupHintEl = document.getElementById("dupHint");
+
+    const openSettingsBtn = document.getElementById("openSettingsBtn");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const settingsModal = document.getElementById("settingsModal");
 
     const geminiKeyInput = document.getElementById("geminiKeyInput");
     const saveKeyBtn = document.getElementById("saveKeyBtn");
     const clearKeyBtn = document.getElementById("clearKeyBtn");
 
     const enInput = document.getElementById("enInput");
+    const ipaInput = document.getElementById("ipaInput");
     const deInput = document.getElementById("deInput");
     const autoFillBtn = document.getElementById("autoFillBtn");
     const categoryInput = document.getElementById("categoryInput");
@@ -236,6 +357,32 @@
     let words = [];
     let currentIndex = 0;
     let showMeaning = false;
+    let listHidden = false;
+
+    function autoGrow(el) {
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = Math.max(112, el.scrollHeight) + "px";
+    }
+    exampleEnInput.addEventListener("input", () => autoGrow(exampleEnInput));
+    exampleDeInput.addEventListener("input", () => autoGrow(exampleDeInput));
+
+    function openModal() {
+      settingsModal.classList.add("open");
+      geminiKeyInput.focus();
+    }
+    function closeModal() {
+      settingsModal.classList.remove("open");
+      openSettingsBtn.focus();
+    }
+    openSettingsBtn.onclick = openModal;
+    closeSettingsBtn.onclick = closeModal;
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) closeModal();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && settingsModal.classList.contains("open")) closeModal();
+    });
 
     try {
       geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
@@ -249,6 +396,7 @@
       }
       localStorage.setItem(GEMINI_KEY_STORAGE, k);
       setStatus("Gemini API key saved locally in this browser.", "ok");
+      closeModal();
     };
 
     clearKeyBtn.onclick = () => {
@@ -256,6 +404,42 @@
       geminiKeyInput.value = "";
       setStatus("Local Gemini API key cleared.", "info");
     };
+
+    toggleListBtn.onclick = () => {
+      listHidden = !listHidden;
+      listSectionEl.classList.toggle("hidden", listHidden);
+      toggleListBtn.textContent = listHidden ? "Einblenden" : "Ausblenden";
+    };
+
+    function normalizeTerm(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function findDuplicate(en, de) {
+      const nEn = normalizeTerm(en);
+      const nDe = normalizeTerm(de);
+      return words.find((w) => {
+        const wEn = normalizeTerm(w.en);
+        const wDe = normalizeTerm(w.de);
+        return (nEn && wEn === nEn) || (nEn && nDe && wEn === nEn && wDe === nDe);
+      }) || null;
+    }
+
+    function updateDupHint() {
+      const dup = findDuplicate(enInput.value, deInput.value);
+      if (dup) {
+        dupHintEl.style.display = "block";
+        dupHintEl.textContent = `Bereits vorhanden: "${dup.en}" — ${dup.de || ""}`;
+      } else {
+        dupHintEl.style.display = "none";
+        dupHintEl.textContent = "";
+      }
+    }
+    enInput.addEventListener("input", updateDupHint);
+    deInput.addEventListener("input", updateDupHint);
 
     setStatus("Connecting to Firestore (v11.6.1)...", "info");
 
@@ -281,6 +465,7 @@
       const pool = activePool();
       if (!pool.length) {
         currentEnEl.textContent = "No active words yet";
+        currentIpaEl.textContent = "";
         currentDeEl.textContent = "Add a word below to start drilling.";
         currentNoteEl.textContent = "";
         return;
@@ -288,6 +473,7 @@
       if (currentIndex >= pool.length) currentIndex = 0;
       const item = pool[currentIndex];
       currentEnEl.textContent = item.en || "";
+      currentIpaEl.textContent = showMeaning && item.ipa ? item.ipa : "";
       currentDeEl.textContent = showMeaning ? (item.de || "") : "Tap Show Meaning";
       currentNoteEl.textContent = showMeaning ? formatNote(item) : "";
     }
@@ -300,7 +486,8 @@
         row.className = "list-item";
 
         const left = document.createElement("div");
-        left.innerHTML = `<strong>${item.en || ""}</strong> — <span>${item.de || ""}</span>` +
+        const ipaTag = item.ipa ? ` <span class="muted">${item.ipa}</span>` : "";
+        left.innerHTML = `<strong>${item.en || ""}</strong>${ipaTag} — <span>${item.de || ""}</span>` +
           (item.paused ? ` <span class="pill">paused</span>` : "");
 
         const del = document.createElement("button");
@@ -329,11 +516,17 @@
       const de = deInput.value.trim();
 
       if (!apiKey) {
-        setStatus("Kein Gemini API-Key gespeichert.", "err");
+        setStatus("Kein Gemini API-Key gespeichert (oben rechts ⚙️).", "err");
         return;
       }
       if (!en && !de) {
         setStatus("Erst Englisch oder Deutsch eingeben.", "err");
+        return;
+      }
+
+      const dup = findDuplicate(en, de);
+      if (dup && !confirm(`"${dup.en}" existiert schon (${dup.de}). Trotzdem KI ausführen?`)) {
+        setStatus("Auto-fill wegen Duplikat abgebrochen.", "info");
         return;
       }
 
@@ -344,7 +537,7 @@
         "Complete this American English vocabulary card as strict JSON (no markdown).",
         `Input EN: "${en}"`,
         `Input DE: "${de}"`,
-        "Return keys: en, de, category, usNote, exampleEn, exampleDe."
+        "Return keys: en, ipa, de, category, usNote, exampleEn, exampleDe. Use General American IPA in slashes."
       ].join("\n");
 
       const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
@@ -382,11 +575,16 @@
         const parsed = JSON.parse(clean);
 
         if (parsed.en) enInput.value = parsed.en;
+        if (parsed.ipa) ipaInput.value = parsed.ipa;
         if (parsed.de) deInput.value = parsed.de;
         if (parsed.category) categoryInput.value = parsed.category;
         if (parsed.usNote) usNoteInput.value = parsed.usNote;
         if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
         if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+
+        autoGrow(exampleEnInput);
+        autoGrow(exampleDeInput);
+        updateDupHint();
 
         setStatus("Auto-Ausfüllen OK – bitte vor Save prüfen.", "ok");
       } catch (err) {
@@ -398,21 +596,30 @@
 
     addBtn.onclick = async () => {
       const en = enInput.value.trim();
+      const ipa = ipaInput.value.trim();
       const de = deInput.value.trim();
       const category = categoryInput.value.trim();
       const usNote = usNoteInput.value.trim();
       const exampleEn = exampleEnInput.value.trim();
       const exampleDe = exampleDeInput.value.trim();
-      const note = [category, usNote, exampleEn, exampleDe].filter(Boolean).join(" | ");
+      const note = [ipa, category, usNote, exampleEn, exampleDe].filter(Boolean).join(" | ");
 
       if (!en || !de) {
         setStatus("Please enter both English and German meaning.", "err");
         return;
       }
+
+      const dup = findDuplicate(en, de);
+      if (dup && !confirm(`"${dup.en}" existiert schon (${dup.de}). Trotzdem speichern?`)) {
+        setStatus("Duplicate skipped.", "info");
+        return;
+      }
+
       try {
         setStatus("Saving to Firestore...", "info");
         await addDoc(vocabRef, {
           en,
+          ipa,
           de,
           category,
           usNote,
@@ -423,11 +630,15 @@
           createdAt: Date.now()
         });
         enInput.value = "";
+        ipaInput.value = "";
         deInput.value = "";
         categoryInput.value = "";
         usNoteInput.value = "";
         exampleEnInput.value = "";
         exampleDeInput.value = "";
+        autoGrow(exampleEnInput);
+        autoGrow(exampleDeInput);
+        updateDupHint();
         setStatus("Saved to Firestore (gemmi-language-trainer).", "ok");
       } catch (err) {
         setStatus("Save error: " + err.message, "err");
@@ -485,6 +696,7 @@
           .map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
+        updateDupHint();
         renderActive();
         renderList();
       },
