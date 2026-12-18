@@ -174,7 +174,6 @@
       font-size: 0.82rem;
     }
 
-    /* Flip-Card */
     .flip-scene {
       perspective: 1100px;
       margin-top: 4px;
@@ -575,8 +574,9 @@
     const vocabRef = collection(db, "vocab");
 
     function activePool() {
-      const filtered = words.filter((w) => !w.paused && !skippedIds.has(w.id));
-      return filtered.length ? filtered : words.filter((w) => !w.paused);
+      const base = words.filter((w) => !w.paused);
+      const filtered = base.filter((w) => !skippedIds.has(w.id));
+      return filtered.length ? filtered : base;
     }
 
     function formatNote(item) {
@@ -817,13 +817,16 @@
     };
 
     skipBtn.onclick = () => {
+      const base = words.filter((w) => !w.paused);
+      if (!base.length) return;
       const pool = activePool();
-      if (!pool.length) return;
       const item = pool[currentIndex % pool.length];
-      if (item && item.id) skippedIds.add(item.id);
+      if (item?.id) skippedIds.add(item.id);
+      if (skippedIds.size >= base.length) skippedIds.clear();
       showMeaning = false;
+      currentIndex = 0;
       renderActive();
-      setStatus(`"${item?.en || "Card"}" für diese Session übersprungen.`, "info");
+      setStatus(`"${item?.en || "Card"}" übersprungen.`, "info");
     };
 
     onSnapshot(
