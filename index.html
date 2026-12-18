@@ -507,7 +507,7 @@
       });
     }
 
-    autoFillBtn.onclick = async () => {
+        autoFillBtn.onclick = async () => {
       let apiKey = (geminiKeyInput.value || "").trim();
       if (!apiKey) {
         try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_) {}
@@ -540,7 +540,7 @@
         "Return keys: en, ipa, de, category, usNote, exampleEn, exampleDe. Use General American IPA in slashes."
       ].join("\n");
 
-      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+      const models = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
 
       try {
         let data = null;
@@ -565,7 +565,7 @@
             break;
           }
           lastErr = `${model} -> HTTP ${res.status}: ${await res.text()}`;
-          if (res.status !== 404) break;
+          if (![404, 429, 503].includes(res.status)) break;
         }
 
         if (!data) throw new Error(lastErr || "Keine Antwort von Gemini.");
