@@ -125,6 +125,13 @@
       line-height: 1.4;
       resize: vertical;
     }
+    button, .icon-btn {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
     button {
       padding: 10px 14px;
       border-radius: 10px;
@@ -174,17 +181,9 @@
       padding: 6px 10px;
       font-size: 0.82rem;
     }
+    #infoHoldBtn { touch-action: none; }
 
-    /* Info-Button: iOS Textauswahl & Callout komplett aus */
-    #infoHoldBtn {
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: none;
-    }
-
-    /* Feste 3D-Flip-Karte (nur 2 Flächen: Front + Back) */
+    /* Feste 3D-Flip-Karte (nur Vorder- & Rückseite) */
     .flip-scene {
       perspective: 1100px;
       height: 210px;
@@ -195,6 +194,7 @@
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
       transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
     }
@@ -213,12 +213,13 @@
       justify-content: space-between;
       overflow: hidden;
     }
+    .flip-front { transform: rotateY(0deg); }
     .flip-back {
       transform: rotateY(180deg);
       background: linear-gradient(180deg, #f1ebe0 0%, var(--card-back) 100%);
     }
 
-    /* Eigenes vertikales Info-Overlay (klappt von oben nach unten rein) */
+    /* Info-Panel: vertikales Klappen von oben nach unten (ohne 3D-Kollision mit Front/Back) */
     .info-overlay {
       position: absolute;
       inset: 0;
@@ -233,13 +234,15 @@
       transform-origin: top center;
       transform: rotateX(-90deg);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-      z-index: 5;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0.2s ease;
+      z-index: 10;
     }
     .flip-scene.is-info-open .info-overlay {
       transform: rotateX(0deg);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
     }
 
@@ -345,7 +348,7 @@
     <div class="card">
       <div id="flipScene" class="flip-scene">
         <div id="flipCard" class="flip-card" role="button" tabindex="0" aria-label="Karte umdrehen">
-          <div class="flip-face">
+          <div class="flip-face flip-front">
             <div class="card-meta">
               <span id="frontDir">US → DE</span>
               <span id="frontPos">Card</span>
@@ -632,9 +635,7 @@
     function formatPos(rawPos, side) {
       const clean = String(rawPos || "").trim();
       if (!clean) return "Card";
-      if (side === "de-us") {
-        return POS_DE[clean.toLowerCase()] || clean;
-      }
+      if (side === "de-us") return POS_DE[clean.toLowerCase()] || clean;
       return clean.toUpperCase();
     }
 
@@ -659,16 +660,14 @@
     }
     applyLabels();
 
-    toggleAddBtn.onclick = () => {
-      addHidden = !addHidden;
-      addSectionEl.classList.toggle("hidden", addHidden);
-      applyLabels();
-    };
-    toggleListBtn.onclick = () => {
-      listHidden = !listHidden;
-      listSectionEl.classList.toggle("hidden", listHidden);
-      applyLabels();
-    };
+    // Textauswahl auf allen Buttons blocken
+    document.querySelectorAll("button, .icon-btn").forEach((btn) => {
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+      btn.addEventListener("selectstart", (e) => e.preventDefault());
+    });
+
+    toggleAddBtn.onclick = () => { addHidden = !addHidden; addSectionEl.classList.toggle("hidden", addHidden); applyLabels(); };
+    toggleListBtn.onclick = () => { listHidden = !listHidden; listSectionEl.classList.toggle("hidden", listHidden); applyLabels(); };
 
     function bindModal(openBtn, closeBtn, modal) {
       openBtn.onclick = () => modal.classList.add("open");
@@ -700,8 +699,7 @@
 
     function normalizeTerm(str) { return String(str || "").toLowerCase().replace(/\s+/g, " ").trim(); }
     function findDuplicate(en, de) {
-      const nEn = normalizeTerm(en);
-      const nDe = normalizeTerm(de);
+      const nEn = normalizeTerm(en); const nDe = normalizeTerm(de);
       return words.find((w) => (nEn && normalizeTerm(w.en) === nEn) || (nDe && normalizeTerm(w.de) === nDe)) || null;
     }
     function updateDupHint() {
@@ -729,33 +727,19 @@
       const item = currentCard();
       flipCardEl.classList.toggle("is-flipped", showMeaning);
       if (!item) {
-        frontWordEl.textContent = "No active words yet";
-        frontIpaEl.textContent = "";
-        backWordEl.textContent = "Open Add New Word to start.";
-        backIpaEl.textContent = "";
+        frontWordEl.textContent = "No active words yet"; frontIpaEl.textContent = "";
+        backWordEl.textContent = "Open Add New Word to start."; backIpaEl.textContent = "";
         return;
       }
       const side = effectiveSide();
       const posLabel = formatPos(item.pos || item.category, side);
       const cat = item.category || "";
       if (side === "de-us") {
-        frontDirEl.textContent = "DE → US";
-        frontPosEl.textContent = posLabel;
-        frontWordEl.textContent = item.de || "";
-        frontIpaEl.textContent = item.ipaDe || "";
-        backDirEl.textContent = "US";
-        backCatEl.textContent = cat;
-        backWordEl.textContent = item.en || "";
-        backIpaEl.textContent = item.ipa || "";
+        frontDirEl.textContent = "DE → US"; frontPosEl.textContent = posLabel; frontWordEl.textContent = item.de || ""; frontIpaEl.textContent = item.ipaDe || "";
+        backDirEl.textContent = "US"; backCatEl.textContent = cat; backWordEl.textContent = item.en || ""; backIpaEl.textContent = item.ipa || "";
       } else {
-        frontDirEl.textContent = "US → DE";
-        frontPosEl.textContent = posLabel;
-        frontWordEl.textContent = item.en || "";
-        frontIpaEl.textContent = item.ipa || "";
-        backDirEl.textContent = "DE";
-        backCatEl.textContent = cat;
-        backWordEl.textContent = item.de || "";
-        backIpaEl.textContent = item.ipaDe || "";
+        frontDirEl.textContent = "US → DE"; frontPosEl.textContent = posLabel; frontWordEl.textContent = item.en || ""; frontIpaEl.textContent = item.ipa || "";
+        backDirEl.textContent = "DE"; backCatEl.textContent = cat; backWordEl.textContent = item.de || ""; backIpaEl.textContent = item.ipaDe || "";
       }
     }
 
@@ -763,13 +747,11 @@
       wordCountEl.textContent = String(words.length);
       wordListEl.innerHTML = "";
       words.forEach((item) => {
-        const row = document.createElement("div");
-        row.className = "list-item";
+        const row = document.createElement("div"); row.className = "list-item";
         const left = document.createElement("div");
         const ipa = item.ipa ? ` <span class="muted">${item.ipa}</span>` : "";
         left.innerHTML = `<strong>${item.en || ""}</strong>${ipa} — <span>${item.de || ""}</span>`;
-        const del = document.createElement("button");
-        del.className = "del"; del.textContent = "Delete";
+        const del = document.createElement("button"); del.className = "del"; del.textContent = "Delete";
         del.onclick = async () => { try { await deleteDoc(doc(db, "vocab", item.id)); } catch (err) { setStatus("Delete error: " + err.message, "err"); } };
         row.appendChild(left); row.appendChild(del); wordListEl.appendChild(row);
       });
@@ -778,13 +760,10 @@
     function stepCard({ isRight = false, markLater = false } = {}) {
       const pool = activePool();
       if (!pool.length) return;
-      totalCount += 1;
-      if (isRight) rightCount += 1;
-      updateGauge();
+      totalCount += 1; if (isRight) rightCount += 1; updateGauge();
       const item = pool[currentIndex % pool.length];
       if (markLater && item?.id) laterIds.add(item.id);
-      showMeaning = false;
-      activeInfoPointerId = null;
+      showMeaning = false; activeInfoPointerId = null;
       flipSceneEl.classList.remove("is-info-open");
       currentIndex = (currentIndex + 1) % Math.max(1, activePool().length);
       mixedSide = Math.random() < 0.5 ? "us-de" : "de-us";
@@ -839,8 +818,6 @@
     infoHoldBtn.addEventListener("pointerup", closeInfoPeek);
     infoHoldBtn.addEventListener("pointercancel", closeInfoPeek);
     infoHoldBtn.addEventListener("lostpointercapture", closeInfoPeek);
-    infoHoldBtn.addEventListener("contextmenu", (e) => e.preventDefault());
-    infoHoldBtn.addEventListener("selectstart", (e) => e.preventDefault());
 
     autoFillBtn.onclick = async () => {
       if (providerSelect.value !== "gemini") return setStatus("Bitte Gemini wählen.", "info");
@@ -851,14 +828,7 @@
       if (!en && !de) return setStatus("Erst Englisch oder Deutsch eingeben.", "err");
       const myToken = ++autoFillToken;
       autoFillBtn.disabled = true; setStatus("Auto-filling...", "info");
-      const prompt = [
-        "Fill this bilingual vocabulary card as strict JSON (no markdown).",
-        `Input EN: "${en}"`,
-        `Input DE: "${de}"`,
-        "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.",
-        "Always fill ipaDe with standard German IPA (e.g. /ˈfoːɐ̯ʃlaːk/).",
-        "Keep examples short (max 12 words)."
-      ].join("\n");
+      const prompt = ["Fill this bilingual vocabulary card as strict JSON (no markdown).", `Input EN: "${en}"`, `Input DE: "${de}"`, "Keys: en, ipa, de, ipaDe, pos, category, exampleEn, exampleDe.", "Always fill ipaDe with standard German IPA (e.g. /ˈfoːɐ̯ʃlaːk/).", "Keep examples short (max 12 words)."].join("\n");
       const models = ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
       try {
         let data = null, lastErr = "";
