@@ -4,20 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Gemmi-L-Trainer" />
   <title>Gemmi-L-Trainer</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-      --border: rgba(255,255,255,0.12);
+      --bg: #e7e1d6;
+      --card: #f5f1ea;
+      --card-back: #ede6da;
+      --surface: #dfd8cb;
+      --text: #25221f;
+      --muted: #665f57;
+      --accent: #8c5a3c;
+      --accent-ink: #fdfbf7;
+      --ok: #3f6f52;
+      --ok-ink: #f6fbf8;
+      --warn: #b57b2b;
+      --warn-ink: #241806;
+      --err: #9e3832;
+      --border: #c7bdb0;
+      --shadow: #b5aa9b;
     }
     * { box-sizing: border-box; }
     body {
@@ -36,12 +42,27 @@
       gap: 12px;
       margin-bottom: 12px;
     }
-    h1 { font-size: 1.4rem; margin: 0 0 4px; }
-    .sub { color: var(--muted); font-size: 0.9rem; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--accent);
+      box-shadow: 0 2px 0 var(--shadow);
+      flex-shrink: 0;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 2px; }
+    .sub { color: var(--muted); font-size: 0.88rem; }
     .icon-btn {
-      background: #1e293b;
+      background: var(--card);
       color: var(--text);
-      border: 1px solid #475569;
+      border: 1.5px solid var(--border);
       border-radius: 12px;
       width: 44px;
       height: 44px;
@@ -51,19 +72,20 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: 0 3px 0 #0b1120;
+      box-shadow: 0 3px 0 var(--shadow);
       transition: transform 0.06s ease, box-shadow 0.06s ease;
     }
     .icon-btn:active {
       transform: translateY(3px);
-      box-shadow: 0 0 0 #0b1120;
+      box-shadow: 0 0 0 var(--shadow);
     }
     .status {
       font-size: 0.85rem;
       padding: 10px 12px;
       border-radius: 10px;
-      background: #172554;
-      color: #bae6fd;
+      background: #ddd5c7;
+      border: 1px solid var(--border);
+      color: #2f2a24;
       margin-bottom: 14px;
       white-space: pre-wrap;
       word-break: break-word;
@@ -74,6 +96,7 @@
       padding: 16px;
       margin-bottom: 14px;
       border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(37, 34, 31, 0.06);
     }
     .card-head {
       display: flex;
@@ -87,8 +110,8 @@
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
+      border: 1px solid var(--border);
+      background: #fbf9f5;
       color: var(--text);
       font-size: 1rem;
       font-family: inherit;
@@ -103,45 +126,105 @@
     button {
       padding: 10px 14px;
       border-radius: 10px;
-      border: 0;
+      border: 1px solid transparent;
       font-weight: 600;
       font-size: 0.95rem;
       cursor: pointer;
       background: var(--accent);
-      color: #082f49;
+      color: var(--accent-ink);
       transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.12s ease;
     }
     button:focus-visible, input:focus-visible, textarea:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
-    button.secondary { background: #334155; color: var(--text); }
-    button.warn { background: var(--warn); color: #1f1300; }
-    button.ok { background: var(--ok); color: #052e16; }
+    button.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.warn { background: var(--warn); color: var(--warn-ink); }
+    button.ok { background: var(--ok); color: var(--ok-ink); }
     button.save-cloud {
-      background: #cbd5e1;
-      color: #0f172a;
-      border: 1.5px solid #64748b;
-      box-shadow: 0 4px 0 #475569;
+      background: #d8d4cc;
+      color: #1f1c18;
+      border: 1.5px solid #8d8579;
+      box-shadow: 0 4px 0 #8d8579;
     }
     button.save-cloud:active {
       transform: translateY(4px);
-      box-shadow: 0 0 0 #475569;
-      background: #94a3b8;
+      box-shadow: 0 0 0 #8d8579;
+      background: #c4bfb5;
     }
-    button.del { background: #450a0a; color: #fecaca; padding: 6px 10px; font-size: 0.82rem; }
-    .word-en { font-size: 1.5rem; font-weight: 700; margin: 6px 0 2px; }
-    .word-ipa { font-size: 0.98rem; color: #7dd3fc; margin-bottom: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .word-de { font-size: 1.15rem; color: #cbd5e1; margin-bottom: 8px; }
+    button.del {
+      background: #f3dedc;
+      color: #7c241e;
+      border-color: #d9a7a2;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    /* Quartett Flip-Card */
+    .flip-scene {
+      perspective: 1100px;
+      margin-top: 8px;
+    }
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 196px;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 14px;
+      padding: 16px;
+      border: 1.5px solid var(--border);
+      background: linear-gradient(180deg, #faf7f2 0%, var(--card) 100%);
+      min-height: 196px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .flip-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, #f1ebe0 0%, var(--card-back) 100%);
+    }
+    .quartett-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .word-en { font-size: 1.55rem; font-weight: 700; margin: 8px 0 2px; }
+    .word-ipa {
+      font-size: 0.98rem;
+      color: var(--accent);
+      margin-bottom: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .word-de { font-size: 1.2rem; font-weight: 600; color: var(--text); margin-bottom: 8px; }
     .muted { color: var(--muted); font-size: 0.88rem; }
+
     .dup-hint {
       margin-top: 8px;
       padding: 8px 10px;
       border-radius: 10px;
       font-size: 0.85rem;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
+      background: #f5e6c8;
+      border: 1px solid #d4b06a;
+      color: #5a3d0c;
       display: none;
     }
     .list-item {
@@ -150,20 +233,21 @@
       align-items: center;
       gap: 10px;
       padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
+      border-bottom: 1px solid var(--border);
       font-size: 0.92rem;
     }
     .pill {
       font-size: 0.75rem;
       padding: 2px 8px;
       border-radius: 999px;
-      background: #334155;
-      color: #e2e8f0;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.75);
+      background: rgba(37, 34, 31, 0.55);
       display: none;
       align-items: center;
       justify-content: center;
@@ -175,19 +259,26 @@
       width: 100%;
       max-width: 480px;
       background: var(--card);
-      border: 1px solid rgba(255,255,255,0.18);
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
     }
     .hidden { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flip-card, button, .icon-btn { transition: none !important; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="top-bar">
-      <div>
-        <h1>Gemmi-L-Trainer</h1>
-        <div class="sub">American English Drill &amp; Cloud Sync</div>
+      <div class="brand">
+        <div class="logo-badge" aria-hidden="true">GL</div>
+        <div>
+          <h1>Gemmi-L-Trainer</h1>
+          <div class="sub">American English Drill &amp; Cloud Sync</div>
+        </div>
       </div>
       <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
     </div>
@@ -195,13 +286,35 @@
     <div id="syncStatus" class="status">Starting app...</div>
 
     <div class="card">
-      <div class="muted">Active Word</div>
-      <div id="currentEn" class="word-en">No active words yet</div>
-      <div id="currentIpa" class="word-ipa"></div>
-      <div id="currentDe" class="word-de">Add a word below to start drilling.</div>
-      <div id="currentNote" class="muted"></div>
+      <div class="flip-scene">
+        <div id="flipCard" class="flip-card" role="button" tabindex="0" aria-label="Karte umdrehen">
+          <div class="flip-face">
+            <div class="quartett-top">
+              <span>Quartett · US</span>
+              <span id="frontCategory">Card</span>
+            </div>
+            <div>
+              <div id="currentEn" class="word-en">No active words yet</div>
+              <div id="currentIpa" class="word-ipa"></div>
+            </div>
+            <div class="muted">Tippen zum Umdrehen</div>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="quartett-top">
+              <span>Rückseite · DE</span>
+              <span id="backCategory">Details</span>
+            </div>
+            <div>
+              <div id="currentDe" class="word-de">Add a word below to start drilling.</div>
+              <div id="currentNote" class="muted"></div>
+            </div>
+            <div class="muted">Nochmal tippen für Vorderseite</div>
+          </div>
+        </div>
+      </div>
+
       <div class="row">
-        <button id="revealBtn" class="secondary" type="button">Show Meaning</button>
+        <button id="revealBtn" class="secondary" type="button">Flip Card</button>
         <button id="goodBtn" class="ok" type="button">Got It</button>
         <button id="hardBtn" class="warn" type="button">Hard</button>
         <button id="pauseBtn" class="secondary" type="button">Pause Word</button>
@@ -243,9 +356,9 @@
     <div class="card">
       <div class="card-head">
         <strong>Vocabulary List (<span id="wordCount">0</span>)</strong>
-        <button id="toggleListBtn" class="secondary" type="button">Ausblenden</button>
+        <button id="toggleListBtn" class="secondary" type="button">Einblenden</button>
       </div>
-      <div id="listSection" style="margin-top: 8px;">
+      <div id="listSection" class="hidden" style="margin-top: 8px;">
         <div id="wordList"></div>
         <div class="row" style="margin-top: 14px;">
           <button id="exportJsonBtn" class="secondary" type="button">JSON Export</button>
@@ -278,14 +391,17 @@
         if (!statusEl) return;
         statusEl.textContent = text;
         if (type === "ok") {
-          statusEl.style.background = "#052e16";
-          statusEl.style.color = "#bbf7d0";
+          statusEl.style.background = "#dcebe1";
+          statusEl.style.borderColor = "#89b398";
+          statusEl.style.color = "#1b3d28";
         } else if (type === "err") {
-          statusEl.style.background = "#450a0a";
-          statusEl.style.color = "#fecaca";
+          statusEl.style.background = "#f4dedc";
+          statusEl.style.borderColor = "#d1938d";
+          statusEl.style.color = "#6b1f1a";
         } else {
-          statusEl.style.background = "#172554";
-          statusEl.style.color = "#bae6fd";
+          statusEl.style.background = "#ddd5c7";
+          statusEl.style.borderColor = "#c7bdb0";
+          statusEl.style.color = "#2f2a24";
         }
       };
       window.addEventListener("error", function (e) {
@@ -320,6 +436,9 @@
     const GEMINI_KEY_STORAGE = "gemmi_lt_gemini_api_key";
     const setStatus = window.__setAppStatus;
 
+    const flipCardEl = document.getElementById("flipCard");
+    const frontCategoryEl = document.getElementById("frontCategory");
+    const backCategoryEl = document.getElementById("backCategory");
     const currentEnEl = document.getElementById("currentEn");
     const currentIpaEl = document.getElementById("currentIpa");
     const currentDeEl = document.getElementById("currentDe");
@@ -357,7 +476,7 @@
     let words = [];
     let currentIndex = 0;
     let showMeaning = false;
-    let listHidden = false;
+    let listHidden = true;
 
     function autoGrow(el) {
       if (!el) return;
@@ -453,7 +572,6 @@
 
     function formatNote(item) {
       const parts = [];
-      if (item.category) parts.push(`[${item.category}]`);
       if (item.usNote) parts.push(item.usNote);
       if (item.exampleEn) parts.push(`US: "${item.exampleEn}"`);
       if (item.exampleDe) parts.push(`DE: "${item.exampleDe}"`);
@@ -463,7 +581,10 @@
 
     function renderActive() {
       const pool = activePool();
+      flipCardEl.classList.toggle("is-flipped", showMeaning);
       if (!pool.length) {
+        frontCategoryEl.textContent = "Card";
+        backCategoryEl.textContent = "Details";
         currentEnEl.textContent = "No active words yet";
         currentIpaEl.textContent = "";
         currentDeEl.textContent = "Add a word below to start drilling.";
@@ -472,10 +593,13 @@
       }
       if (currentIndex >= pool.length) currentIndex = 0;
       const item = pool[currentIndex];
+      const cat = item.category || "Vocabulary";
+      frontCategoryEl.textContent = cat;
+      backCategoryEl.textContent = cat;
       currentEnEl.textContent = item.en || "";
-      currentIpaEl.textContent = showMeaning && item.ipa ? item.ipa : "";
-      currentDeEl.textContent = showMeaning ? (item.de || "") : "Tap Show Meaning";
-      currentNoteEl.textContent = showMeaning ? formatNote(item) : "";
+      currentIpaEl.textContent = item.ipa || "";
+      currentDeEl.textContent = item.de || "";
+      currentNoteEl.textContent = formatNote(item);
     }
 
     function renderList() {
@@ -507,7 +631,7 @@
       });
     }
 
-        autoFillBtn.onclick = async () => {
+    autoFillBtn.onclick = async () => {
       let apiKey = (geminiKeyInput.value || "").trim();
       if (!apiKey) {
         try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_) {}
@@ -659,9 +783,17 @@
       setStatus(`Exported ${words.length} words to JSON.`, "ok");
     };
 
-    revealBtn.onclick = () => {
+    function toggleFlip() {
       showMeaning = !showMeaning;
       renderActive();
+    }
+    revealBtn.onclick = toggleFlip;
+    flipCardEl.onclick = toggleFlip;
+    flipCardEl.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleFlip();
+      }
     };
 
     goodBtn.onclick = () => {
