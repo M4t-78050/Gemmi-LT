@@ -836,20 +836,24 @@
       window.speechSynthesis.speak(u);
     };
 
-    function showPeek() {
-      const item = currentCard();
-      if (!item) return;
-      peekExampleEnEl.textContent = item.exampleEn || "—";
-      peekExampleDeEl.textContent = item.exampleDe || "";
-      peekPopover.classList.add("open");
-    }
-    function hidePeek() {
-      peekPopover.classList.remove("open");
-    }
-    infoHoldBtn.addEventListener("pointerdown", showPeek);
-    infoHoldBtn.addEventListener("pointerup", hidePeek);
-    infoHoldBtn.addEventListener("pointerleave", hidePeek);
-    infoHoldBtn.addEventListener("pointercancel", hidePeek);
+    const startInfoPeek = (e) => {
+  e.preventDefault();
+  const item = currentCard();
+  if (!item) return;
+  infoExampleEnEl.textContent = item.exampleEn || "—";
+  infoExampleDeEl.textContent = item.exampleDe || "";
+  flipCardEl.classList.remove("is-flipped");
+  flipCardEl.classList.add("is-info");
+};
+
+const endInfoPeek = () => {
+  flipCardEl.classList.remove("is-info");
+};
+
+infoHoldBtn.addEventListener("pointerdown", startInfoPeek);
+infoHoldBtn.addEventListener("pointerup", endInfoPeek);
+infoHoldBtn.addEventListener("pointercancel", endInfoPeek);
+infoHoldBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 
     autoFillBtn.onclick = async () => {
       const provider = providerSelect.value;
