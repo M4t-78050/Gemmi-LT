@@ -281,7 +281,8 @@
       text-overflow: ellipsis;
       min-height: 1.2em;
     }
-    .info-example { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+    .info-example { font-size: 1rem; font-weight: 500; margin-bottom: 8px; line-height: 1.4; }
+    .info-example em, .info-example strong { color: var(--accent); font-style: italic; font-weight: 700; }
     .muted { color: var(--muted); font-size: 0.86rem; }
 
     .gauge-row { display: flex; align-items: center; gap: 12px; }
@@ -353,7 +354,7 @@
         <div id="flipCard" class="flip-card" role="button" tabindex="0" aria-label="Karte umdrehen">
           <div class="flip-face flip-front">
             <div class="card-meta">
-              <span id="frontDir">US → DE</span>
+              <span id="frontDir">Englisch US</span>
               <span id="frontPos">Card</span>
             </div>
             <div>
@@ -382,7 +383,7 @@
           </div>
           <div>
             <div id="infoExampleEn" class="info-example">—</div>
-            <div id="infoExampleDe" class="muted"></div>
+            <div id="infoExampleDe" class="info-example muted"></div>
           </div>
           <div class="muted">Loslassen zum Schließen</div>
         </div>
@@ -418,12 +419,10 @@
         <button id="toggleAddBtn" class="secondary" type="button">Öffnen</button>
       </div>
       <div id="addSection" class="hidden" style="margin-top: 8px;">
-        <!-- 1. Begriffe oben -->
         <div class="row"><input id="enInput" type="text" placeholder="US English (z. B. environment)" /></div>
         <div class="row"><input id="deInput" type="text" placeholder="Deutsch (z. B. Umwelt)" /></div>
         <div id="dupHint" class="dup-hint"></div>
 
-        <!-- 2. Auto-Trigger darunter -->
         <div class="row">
           <button id="autoFillBtn" class="secondary" type="button">Auto-Ausfüllen (KI)</button>
           <button id="clearFormBtn" class="secondary" type="button">Leeren</button>
@@ -433,10 +432,9 @@
           </label>
         </div>
 
-        <!-- 3. Automatisch ausgefüllte Felder darunter -->
         <div class="row"><input id="ipaEnInput" type="text" placeholder="US IPA (z. B. /ɪnˈvaɪrənmənt/)" /></div>
         <div class="row"><input id="ipaDeInput" type="text" placeholder="DE IPA (z. B. /ˈʊmvɛlt/)" /></div>
-        <div class="row"><input id="posInput" type="text" placeholder="Wortart / POS (z. B. noun / Substantiv)" /></div>
+        <div class="row"><input id="posInput" type="text" placeholder="Wortart / POS (z. B. noun, verb)" /></div>
         <div class="row"><input id="categoryInput" type="text" placeholder="Kategorie" /></div>
         <div class="row"><textarea id="exampleEnInput" class="note-box" placeholder="Beispielsatz (US)"></textarea></div>
         <div class="row"><textarea id="exampleDeInput" class="note-box" placeholder="Übersetzung (DE)"></textarea></div>
@@ -466,9 +464,9 @@
       </div>
       <label class="field-label" for="directionSelect">Abfragerichtung</label>
       <select id="directionSelect">
-        <option value="us-de">US → DE</option>
-        <option value="de-us">DE → US</option>
-        <option value="mixed">Gemischt (US ↔ DE)</option>
+        <option value="us-de">Englisch US → DE</option>
+        <option value="de-us">DE → Englisch US</option>
+        <option value="mixed">Gemischt (Englisch US ↔ DE)</option>
       </select>
       <label class="field-label" for="langSelect">App-Sprache</label>
       <select id="langSelect">
@@ -560,6 +558,17 @@
       idiom: "Redewendung"
     };
 
+    const POS_EN = {
+      noun: "NOUN",
+      substantiv: "NOUN",
+      verb: "VERB",
+      adjective: "ADJECTIVE",
+      adjektiv: "ADJECTIVE",
+      adverb: "ADVERB",
+      phrase: "PHRASE",
+      idiom: "IDIOM"
+    };
+
     const i18n = {
       de: { good: "Richtig", next: "Weiter", later: "Später", audio: "Audio", info: "Info", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Öffnen", closeAdd: "Schließen", showList: "Einblenden", hideList: "Ausblenden" },
       en: { good: "Got It", next: "Next", later: "Later", audio: "Audio", info: "Info", frontHint: "Tap to flip", backHint: "Tap to flip back", openAdd: "Open", closeAdd: "Close", showList: "Show", hideList: "Hide" }
@@ -646,12 +655,54 @@
     bgAutoFillToggle.checked = localStorage.getItem(BG_AUTO_STORAGE) === "1";
     try { geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) {}
 
-    function formatPos(rawPos, targetLang) {
-      const clean = String(rawPos || "").trim();
+    function formatPos(item, targetLang) {
+      const clean = String((item && (item.pos || item.category)) || "").trim();
       if (!clean) return "Card";
       const key = clean.toLowerCase();
       if (targetLang === "de") return POS_DE[key] || clean;
-      return clean.toUpperCase();
+      return POS_EN[key] || clean.toUpperCase();
+    }
+
+    function escapeRegex(str) {
+      return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function highlightTargetWord(container, sentence, targetTerm) {
+      container.textContent = "";
+      const text = String(sentence || "").trim();
+      if (!text) {
+        container.textContent = "—";
+        return;
+      }
+      const cleanTerm = String(targetTerm || "")
+        .replace(/^(der|die|das|ein|eine|to)\s+/i, "")
+        .trim();
+      if (!cleanTerm) {
+        container.textContent = text;
+        return;
+      }
+      const stem = cleanTerm.length >= 5 ? cleanTerm.slice(0, -1) : cleanTerm;
+      const pattern = new RegExp(`\\b(${escapeRegex(cleanTerm)}|${escapeRegex(stem)}[a-zäöüß]*)\\b`, "gi");
+      let lastIndex = 0;
+      let match;
+      let found = false;
+      while ((match = pattern.exec(text)) !== null) {
+        found = true;
+        if (match.index > lastIndex) {
+          container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+        const em = document.createElement("em");
+        em.textContent = match[0];
+        container.appendChild(em);
+        lastIndex = match.index + match[0].length;
+      }
+      if (!found) {
+        container.textContent = text;
+        return;
+      }
+      if (lastIndex < text.length) {
+        container.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
     }
 
     function updateGauge() {
@@ -772,24 +823,22 @@
         return;
       }
       const side = effectiveSide();
-      const rawPos = item.pos || "";
-      const cat = item.category || "";
       if (side === "de-us") {
-        frontDirEl.textContent = "DE → US";
-        frontPosEl.textContent = formatPos(rawPos, "de");
+        frontDirEl.textContent = "DE";
+        frontPosEl.textContent = formatPos(item, "de");
         frontWordEl.textContent = item.de || "";
         frontIpaEl.textContent = item.ipaDe || "";
-        backDirEl.textContent = "US";
-        backCatEl.textContent = formatPos(rawPos, "en") || cat;
+        backDirEl.textContent = "Englisch US";
+        backCatEl.textContent = formatPos(item, "en");
         backWordEl.textContent = item.en || "";
         backIpaEl.textContent = item.ipa || "";
       } else {
-        frontDirEl.textContent = "US → DE";
-        frontPosEl.textContent = formatPos(rawPos, "en");
+        frontDirEl.textContent = "Englisch US";
+        frontPosEl.textContent = formatPos(item, "en");
         frontWordEl.textContent = item.en || "";
         frontIpaEl.textContent = item.ipa || "";
         backDirEl.textContent = "DE";
-        backCatEl.textContent = formatPos(rawPos, "de") || cat;
+        backCatEl.textContent = formatPos(item, "de");
         backWordEl.textContent = item.de || "";
         backIpaEl.textContent = item.ipaDe || "";
       }
@@ -837,22 +886,39 @@
 
     audioBtn.onclick = () => {
       const item = currentCard();
-      if (!item || !("speechSynthesis" in window)) return;
+      if (!item) return;
+      if (!("speechSynthesis" in window)) {
+        setStatus("Audio wird in diesem Browser nicht unterstützt.", "err");
+        return;
+      }
       const side = effectiveSide();
-      const text = side === "de-us" && showMeaning ? item.en : (side === "de-us" ? item.de : (showMeaning ? item.de : item.en));
-      const langCode = (side === "de-us" && !showMeaning) || (side === "us-de" && showMeaning) ? "de-DE" : "en-US";
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text || item.en || "");
-      u.lang = langCode;
-      window.speechSynthesis.speak(u);
+      const speakEn = (side === "us-de" && !showMeaning) || (side === "de-us" && showMeaning);
+      const text = speakEn ? (item.en || item.de || "") : (item.de || item.en || "");
+      const langCode = speakEn ? "en-US" : "de-DE";
+      if (!text) return;
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = langCode;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const matchVoice = voices.find((v) => (v.lang || "").toLowerCase().startsWith(langCode.toLowerCase()));
+        if (matchVoice) u.voice = matchVoice;
+        u.onerror = () => setStatus("Audio-Wiedergabe fehlgeschlagen.", "err");
+        setTimeout(() => {
+          try { window.speechSynthesis.speak(u); } catch (err) { setStatus("Audio error: " + err.message, "err"); }
+        }, 40);
+      } catch (err) {
+        setStatus("Audio error: " + err.message, "err");
+      }
     };
 
     function openInfoPeek(e) {
       if (e) e.preventDefault();
       const item = currentCard();
       if (!item) return;
-      infoExampleEnEl.textContent = item.exampleEn || "Kein Beispielsatz gespeichert.";
-      infoExampleDeEl.textContent = item.exampleDe || "";
+      highlightTargetWord(infoExampleEnEl, item.exampleEn || "Kein Beispielsatz gespeichert.", item.en);
+      highlightTargetWord(infoExampleDeEl, item.exampleDe || "", item.de);
       flipSceneEl.classList.add("is-info-open");
       if (e && typeof e.pointerId === "number" && infoHoldBtn.setPointerCapture) {
         activeInfoPointerId = e.pointerId;
