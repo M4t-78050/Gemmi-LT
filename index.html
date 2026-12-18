@@ -317,55 +317,78 @@
         return;
       }
 
-      autoFillBtn.disabled = true;
-      setStatus("Auto-filling with Gemini...", "info");
+autoFillBtn.onclick = async () => {
+  const apiKey = (geminiKeyInput.value || localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+  const en = enInput.value.trim();
+  const de = deInput.value.trim();
 
-      const prompt = [
-        "Complete this American English vocabulary card as strict JSON (no markdown).",
-        `Input EN: "${en}"`,
-        `Input DE: "${de}"`,
-        'Return keys: en, de, category, usNote, exampleEn, exampleDe.'
-      ].join("\n");
+  if (!apiKey) {
+    setStatus("Kein Gemini API-Key gespeichert.", "err");
+    return;
+  }
+  if (!en && !de) {
+    setStatus("Erst Englisch oder Deutsch eingeben.", "err");
+    return;
+  }
 
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: "Strict American English tutor. No British English equivalents. JSON only." }]
-              },
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          }
-        );
+  autoFillBtn.disabled = true;
+  setStatus("Teste Gemini API...", "info");
 
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
-        }
+  const prompt = [
+    "Complete this American English vocabulary card as strict JSON (no markdown).",
+    `Input EN: "${en}"`,
+    `Input DE: "${de}"`,
+    "Return keys: en, de, category, usNote, exampleEn, exampleDe."
+  ].join("\n");
 
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-        const parsed = JSON.parse(raw);
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
 
-        if (parsed.en) enInput.value = parsed.en;
-        if (parsed.de) deInput.value = parsed.de;
-        if (parsed.category) categoryInput.value = parsed.category;
-        if (parsed.usNote) usNoteInput.value = parsed.usNote;
-        if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
-        if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+  try {
+    let data = null;
+    let lastErr = "";
 
-        setStatus("Auto-filled. Review fields before Save to Cloud.", "ok");
-      } catch (err) {
-        setStatus("Auto-fill error: " + err.message, "err");
-      } finally {
-        autoFillBtn.disabled = false;
+    for (const model of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: "Strict American English tutor. No British English. JSON only." }]
+          },
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+
+      if (res.ok) {
+        data = await res.json();
+        break;
       }
-    };
+      lastErr = `${model} -> HTTP ${res.status}: ${await res.text()}`;
+      if (res.status !== 404) break;
+    }
+
+    if (!data) throw new Error(lastErr || "Keine Antwort von Gemini.");
+
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const clean = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(clean);
+
+    if (parsed.en) enInput.value = parsed.en;
+    if (parsed.de) deInput.value = parsed.de;
+    if (parsed.category) categoryInput.value = parsed.category;
+    if (parsed.usNote) usNoteInput.value = parsed.usNote;
+    if (parsed.exampleEn) exampleEnInput.value = parsed.exampleEn;
+    if (parsed.exampleDe) exampleDeInput.value = parsed.exampleDe;
+
+    setStatus("Auto-Ausfüllen OK – bitte vor Save prüfen.", "ok");
+  } catch (err) {
+    setStatus("Auto-fill error: " + err.message, "err");
+  } finally {
+    autoFillBtn.disabled = false;
+  }
+};
 
     addBtn.onclick = async () => {
       const en = enInput.value.trim();
