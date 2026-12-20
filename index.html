@@ -531,6 +531,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -648,6 +649,9 @@
     let totalCount = 0;
     let activeInfoPointerId = null;
     const laterIds = new Set();
+
+    let currentUid = null;
+    let unsubscribeVocab = null;
 
     directionSelect.value = direction;
     langSelect.value = lang;
@@ -844,6 +848,10 @@
       }
     }
 
+    function vocabCol(uid) {
+      return collection(db, "users", uid, "vocab");
+    }
+
     function renderList() {
       wordCountEl.textContent = String(words.length);
       wordListEl.innerHTML = "";
@@ -853,7 +861,11 @@
         const ipa = item.ipa ? ` <span class="muted">${item.ipa}</span>` : "";
         left.innerHTML = `<strong>${item.en || ""}</strong>${ipa} — <span>${item.de || ""}</span>`;
         const del = document.createElement("button"); del.className = "del"; del.textContent = "Delete";
-        del.onclick = async () => { try { await deleteDoc(doc(db, "vocab", item.id)); } catch (err) { setStatus("Delete error: " + err.message, "err"); } };
+        del.onclick = async () => {
+          if (!currentUid) return setStatus("Auth noch nicht bereit.", "err");
+          try { await deleteDoc(doc(db, "users", currentUid, "vocab", item.id)); }
+          catch (err) { setStatus("Delete error: " + err.message, "err"); }
+        };
         row.appendChild(left); row.appendChild(del); wordListEl.appendChild(row);
       });
     }
@@ -989,16 +1001,17 @@
     }
     autoFillBtn.onclick = () => runAutoFill({ silent: false });
 
-    setStatus("Connecting to Firestore (v11.6.1)...", "info");
+    setStatus("Authenticating anonymously (v11.6.1)...", "info");
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
-    const vocabRef = collection(db, "vocab");
 
     addBtn.onclick = async () => {
+      if (!currentUid) return setStatus("Auth noch nicht bereit.", "err");
       const en = enInput.value.trim(); const de = deInput.value.trim();
       if (!en || !de) return setStatus("Bitte Englisch und Deutsch ausfüllen.", "err");
       try {
-        await addDoc(vocabRef, {
+        await addDoc(vocabCol(currentUid), {
           en, ipa: ipaEnInput.value.trim(), de, ipaDe: ipaDeInput.value.trim(),
           pos: posInput.value.trim(), category: categoryInput.value.trim(),
           exampleEn: exampleEnInput.value.trim(), exampleDe: exampleDeInput.value.trim(),
@@ -1016,11 +1029,25 @@
       setStatus(`Exported ${words.length} words.`, "ok");
     };
 
-    onSnapshot(vocabRef, (snap) => {
-      words = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      setStatus("Connected to Firestore (gemmi-language-trainer).", "ok");
-      updateDupHint(); renderActive(); renderList();
-    }, (err) => setStatus("Firestore error: " + err.message, "err"));
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        try {
+          await signInAnonymously(auth);
+        } catch (err) {
+          setStatus("Auth error: " + err.message, "err");
+        }
+        return;
+      }
+
+      currentUid = user.uid;
+      if (unsubscribeVocab) unsubscribeVocab();
+
+      unsubscribeVocab = onSnapshot(vocabCol(currentUid), (snap) => {
+        words = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setStatus(`Connected (users/${currentUid.slice(0, 8)}…/vocab).`, "ok");
+        updateDupHint(); renderActive(); renderList();
+      }, (err) => setStatus("Firestore error: " + err.message, "err"));
+    });
   </script>
 </body>
 </html>
