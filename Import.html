@@ -1,1 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemmi-LT JSON Import</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; background: #e7e1d6; color: #25221f; padding: 20px; max-width: 640px; margin: 0 auto; }
+    .box { background: #f5f1ea; border: 1px solid #c7bdb0; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    button { padding: 12px 16px; border-radius: 10px; border: 0; background: #8c5a3c; color: #fff; font-weight: 700; font-size: 1rem; width: 100%; margin-top: 10px; }
+    input { width: 100%; margin-top: 10px; font-size: 1rem; }
+    pre { white-space: pre-wrap; word-break: break-word; font-size: 0.9rem; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Gemmi-LT → JSON Import</h2>
+    <p id="status">Authenticating...</p>
+    <input id="fileInput" type="file" accept=".json,application/json" />
+    <button id="importBtn" type="button" disabled>Import starten</button>
+  </div>
+  <div class="box"><pre id="log">Warte auf JSON-Datei...</pre></div>
 
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
+      authDomain: "gemmi-language-trainer.firebaseapp.com",
+      projectId: "gemmi-language-trainer",
+      storageBucket: "gemmi-language-trainer.firebasestorage.app"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const statusEl = document.getElementById("status");
+    const fileInput = document.getElementById("fileInput");
+    const importBtn = document.getElementById("importBtn");
+    const logEl = document.getElementById("log");
+
+    let uid = null;
+    let parsedItems = [];
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        try { await signInAnonymously(auth); } catch (e) { statusEl.textContent = "Auth error: " + e.message; }
+        return;
+      }
+      uid = user.uid;
+      statusEl.textContent = `Ready (users/${uid.slice(0, 8)}…/vocab)`;
+      if (parsedItems.length) importBtn.disabled = false;
+    });
+
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      try {
+        const raw = JSON.parse(await f.text());
+        parsedItems = Array.isArray(raw) ? raw : (Array.isArray(raw.words) ? raw.words : []);
+        logEl.textContent = `Datei geladen: ${parsedItems.length} Einträge gefunden.`;
+        importBtn.disabled = !uid || parsedItems.length === 0;
+      } catch (e) {
+        logEl.textContent = "JSON-Fehler: " + e.message;
+        importBtn.disabled = true;
+      }
+    });
+
+    importBtn.addEventListener("click", async () => {
+      if (!uid || !parsedItems.length) return;
+      importBtn.disabled = true;
+      const colRef = collection(db, "users", uid, "vocab");
+      let ok = 0, fail = 0;
+
+      for (const w of parsedItems) {
+        const en = String(w.en || "").trim();
+        const de = String(w.de || "").trim();
+        if (!en && !de) continue;
+        try {
+          await addDoc(colRef, {
+            en,
+            ipa: String(w.ipa || ""),
+            de,
+            ipaDe: String(w.ipaDe || ""),
+            pos: String(w.pos || ""),
+            category: String(w.category || ""),
+            exampleEn: String(w.exampleEn || ""),
+            exampleDe: String(w.exampleDe || ""),
+            paused: Boolean(w.paused),
+            createdAt: typeof w.createdAt === "number" ? w.createdAt : Date.now()
+          });
+          ok++;
+          logEl.textContent = `Importiere... ${ok} / ${parsedItems.length}`;
+        } catch (e) {
+          fail++;
+          logEl.textContent = `Fehler bei "${en || de}": ${e.message}`;
+        }
+      }
+      statusEl.textContent = `Fertig: ${ok} importiert, ${fail} Fehler.`;
+    });
+  </script>
+</body>
+</html>
