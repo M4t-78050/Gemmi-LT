@@ -529,49 +529,10 @@
     })();
   </script>
 
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-  import { getFirestore, collection, addDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-  import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7R...",
-    authDomain: "gemmi-language-trainer.firebaseapp.com",
-    projectId: "gemmi-language-trainer",
-    storageBucket: "gemmi-language-trainer.firebasestorage.app"
-  };
-
-  const auth = getAuth(initializeApp(firebaseConfig));
-  const db = getFirestore(auth.app);
-  let currentUid = null;
-  const vocabCol = (uid) => collection(db, "users", uid, "vocab");
-function vocabCol(uid) {
-  return collection(db, "users", uid, "vocab");
-}
-
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    try {
-      await signInAnonymously(auth);
-    } catch (err) {
-      console.error("Anon Auth fehlgeschlagen:", err);
-    }
-    return;
-  }
-
-  currentUid = user.uid;
-  if (unsubscribeVocab) unsubscribeVocab();
-
-  unsubscribeVocab = onSnapshot(vocabCol(currentUid), (snap) => {
-    const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderVocab(items);
-  });
-});
-
-async function saveWord(entry) {
-  if (!currentUid) return;
-  await addDoc(vocabCol(currentUid), entry);
-}
-    
     const firebaseConfig = {
       apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
       authDomain: "gemmi-language-trainer.firebaseapp.com",
