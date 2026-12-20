@@ -529,16 +529,21 @@
     })();
   </script>
 
-  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { collection, doc, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  import { getFirestore, collection, addDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-const auth = getAuth(app);
-let currentUid = null;
-let unsubscribeVocab = null;
+  const firebaseConfig = {
+    apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7R...",
+    authDomain: "gemmi-language-trainer.firebaseapp.com",
+    projectId: "gemmi-language-trainer",
+    storageBucket: "gemmi-language-trainer.firebasestorage.app"
+  };
 
+  const auth = getAuth(initializeApp(firebaseConfig));
+  const db = getFirestore(auth.app);
+  let currentUid = null;
+  const vocabCol = (uid) => collection(db, "users", uid, "vocab");
 function vocabCol(uid) {
   return collection(db, "users", uid, "vocab");
 }
