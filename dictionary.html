@@ -295,6 +295,22 @@
       color: var(--muted);
     }
 
+    .pairs {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pair-pill {
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
     .actions {
       display: flex;
       gap: 8px;
@@ -328,22 +344,12 @@
     <div id="status" class="status">Verbinde…</div>
 
     <div class="panel">
-      <div class="stats-title" id="statsSummary">Geübt: 0 Wörter · Quote: 0%</div>
-      <div class="stats-sub" id="statsDetail">Abfragen: 0x · richtig 0x · Quote 0%</div>
-    </div>
-
-    <div class="panel">
       <div class="card-head">
-        <strong id="editorTitle">Wort hinzufügen / bearbeiten</strong>
+        <strong id="editorTitle">Neues Wort hinzufügen</strong>
         <button id="toggleEditorBtn" class="btn btn-accent" type="button">+ Neu</button>
       </div>
 
       <div id="editorBox" class="hidden">
-        <div class="row">
-          <input id="keyInput" type="password" placeholder="Gemini API-Key (nur lokal)" autocomplete="off" />
-          <button id="saveKeyBtn" class="btn" type="button">Key sichern</button>
-        </div>
-
         <div class="row">
           <input id="enInput" placeholder="US English" />
         </div>
@@ -371,17 +377,22 @@
         </div>
 
         <div class="row">
-          <input id="relatedInput" placeholder="Verwandte Begriffe (Komma getrennt)" />
+          <textarea id="relatedPairsInput" rows="3" placeholder="Verwandte Begriffe mit Übersetzung (1 Paar pro Zeile: Too much → zu viel)"></textarea>
         </div>
 
         <div class="row">
-          <textarea id="exEnInput" rows="3" placeholder="Beispiele US (1 Satz pro Zeile, max. 3)"></textarea>
+          <textarea id="exEnInput" rows="2" placeholder="Beispiele US (1 Satz pro Zeile, max. 2)"></textarea>
         </div>
 
         <div class="row">
-          <textarea id="exDeInput" rows="3" placeholder="Beispiele DE (1 Satz pro Zeile, max. 3)"></textarea>
+          <textarea id="exDeInput" rows="2" placeholder="Beispiele DE (1 Satz pro Zeile, max. 2)"></textarea>
         </div>
       </div>
+    </div>
+
+    <div class="panel">
+      <div class="stats-title" id="statsSummary">Geübt: 0 Wörter · Quote: 0%</div>
+      <div class="stats-sub" id="statsDetail">Abfragen: 0x · richtig 0x · Quote 0%</div>
     </div>
 
     <div class="panel">
@@ -425,8 +436,6 @@
     const editorTitle = document.getElementById("editorTitle");
     const toggleEditorBtn = document.getElementById("toggleEditorBtn");
     const cancelEditBtn = document.getElementById("cancelEditBtn");
-    const keyInput = document.getElementById("keyInput");
-    const saveKeyBtn = document.getElementById("saveKeyBtn");
     const autoAiBtn = document.getElementById("autoAiBtn");
     const saveBtn = document.getElementById("saveBtn");
     const searchInput = document.getElementById("searchInput");
@@ -439,12 +448,10 @@
       ipaEn: document.getElementById("ipaEnInput"),
       ipaDe: document.getElementById("ipaDeInput"),
       pos: document.getElementById("posInput"),
-      related: document.getElementById("relatedInput"),
+      relatedPairs: document.getElementById("relatedPairsInput"),
       exEn: document.getElementById("exEnInput"),
       exDe: document.getElementById("exDeInput")
     };
-
-    keyInput.value = localStorage.getItem(KEY_STORE) || "";
 
     let words = [];
     let uid = null;
@@ -461,6 +468,27 @@
 
     const bucketOf = (w) => (["A", "B", "C"].includes(w?.bucket) ? w.bucket : "A");
 
+    function parsePairsText(text) {
+      return String(text || "")
+        .split(/\n+/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split(/\s*(?:→|->|=|\||—)\s*/);
+          return {
+            term: (parts[0] || "").trim(),
+            de: (parts[1] || "").trim()
+          };
+        })
+        .filter((p) => p.term);
+    }
+
+    function formatPairsText(pairs) {
+      return (pairs || [])
+        .map((p) => (p.de ? `${p.term} → ${p.de}` : p.term))
+        .join("\n");
+    }
+
     function normalizeWord(raw) {
       const pos = raw.pos || raw.partOfSpeech || "";
       const ipa = raw.ipa || raw.ipaEn || "";
@@ -474,18 +502,24 @@
         ? raw.examplesDe
         : String(raw.exampleDe || raw.deExample || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
 
-      const related = Array.isArray(raw.related)
-        ? raw.related.filter(Boolean)
-        : String(raw.related || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const relatedPairs = Array.isArray(raw.relatedPairs) && raw.relatedPairs.length
+        ? raw.relatedPairs
+            .map((p) => (typeof p === "string" ? { term: p.trim(), de: "" } : { term: String(p?.term || "").trim(), de: String(p?.de || "").trim() }))
+            .filter((p) => p.term)
+        : (Array.isArray(raw.related) ? raw.related : String(raw.related || "").split(","))
+            .map((s) => String(s || "").trim())
+            .filter(Boolean)
+            .map((term) => ({ term, de: "" }));
 
       return {
         ...raw,
         pos,
         ipa,
         ipaDe,
-        examplesEn: exEnArr.slice(0, 3),
-        examplesDe: exDeArr.slice(0, 3),
-        related
+        examplesEn: exEnArr.slice(0, 2),
+        examplesDe: exDeArr.slice(0, 2),
+        relatedPairs,
+        related: relatedPairs.map((p) => p.term)
       };
     }
 
@@ -507,9 +541,9 @@
       fields.ipaEn.value = item?.ipa || "";
       fields.ipaDe.value = item?.ipaDe || "";
       fields.pos.value = item?.pos || "";
-      fields.related.value = (item?.related || []).join(", ");
-      fields.exEn.value = (item?.examplesEn || []).join("\n");
-      fields.exDe.value = (item?.examplesDe || []).join("\n");
+      fields.relatedPairs.value = formatPairsText(item?.relatedPairs);
+      fields.exEn.value = (item?.examplesEn || []).slice(0, 2).join("\n");
+      fields.exDe.value = (item?.examplesDe || []).slice(0, 2).join("\n");
       editorBox.classList.remove("hidden");
       editorBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -522,11 +556,6 @@
 
     toggleEditorBtn.onclick = () => (editorBox.classList.contains("hidden") ? openEditor(null) : closeEditor());
     cancelEditBtn.onclick = closeEditor;
-
-    saveKeyBtn.onclick = () => {
-      localStorage.setItem(KEY_STORE, keyInput.value.trim());
-      setStatus("API-Key lokal gespeichert.", "#dcebe1");
-    };
 
     async function callGemini(key, prompt) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
@@ -547,17 +576,16 @@
     }
 
     autoAiBtn.onclick = async () => {
-      const key = (keyInput.value || localStorage.getItem(KEY_STORE) || "").trim();
+      const key = (localStorage.getItem(KEY_STORE) || "").trim();
       const en = fields.en.value.trim();
       const de = fields.de.value.trim();
 
-      if (!key) return setStatus("Bitte zuerst den Gemini API-Key eintragen.", "#f4dedc");
+      if (!key) return setStatus("Kein API-Key im Browser gespeichert (unter Karten → API-Key).", "err");
       if (!en && !de) return setStatus("Bitte US English oder Deutsch eintragen.", "#f4dedc");
 
-      localStorage.setItem(KEY_STORE, key);
       setStatus("Auto-KI läuft…");
 
-      const prompt = `Strict JSON only. Keys: en,ipa,de,ipaDe,pos,related,examplesEn,examplesDe. related is array of strings. examplesEn is array of 3 short US English sentences containing en. examplesDe is array of 3 short German sentences containing de. EN:"${en}" DE:"${de}"`;
+      const prompt = `Strict JSON only. Keys: en,ipa,de,ipaDe,pos,relatedPairs,examplesEn,examplesDe. relatedPairs is array of 3 objects {term,de} with related US English terms and German translations. examplesEn is array of 2 short US English sentences containing en. examplesDe is array of 2 short German sentences containing de. EN:"${en}" DE:"${de}"`;
 
       try {
         const { model, data } = await callGemini(key, prompt);
@@ -572,9 +600,14 @@
         fields.ipaEn.value = p.ipa || "";
         fields.ipaDe.value = p.ipaDe || "";
         fields.pos.value = p.pos || "";
-        fields.related.value = Array.isArray(p.related) ? p.related.join(", ") : "";
-        fields.exEn.value = Array.isArray(p.examplesEn) ? p.examplesEn.slice(0, 3).join("\n") : (p.exampleEn || "");
-        fields.exDe.value = Array.isArray(p.examplesDe) ? p.examplesDe.slice(0, 3).join("\n") : (p.exampleDe || "");
+
+        const pairs = Array.isArray(p.relatedPairs)
+          ? p.relatedPairs.slice(0, 3)
+          : (Array.isArray(p.related) ? p.related.slice(0, 3).map((term) => ({ term, de: "" })) : []);
+        fields.relatedPairs.value = formatPairsText(pairs);
+
+        fields.exEn.value = Array.isArray(p.examplesEn) ? p.examplesEn.slice(0, 2).join("\n") : (p.exampleEn || "");
+        fields.exDe.value = Array.isArray(p.examplesDe) ? p.examplesDe.slice(0, 2).join("\n") : (p.exampleDe || "");
 
         setStatus(`Auto-KI fertig (${model}).`, "#dcebe1");
       } catch (err) {
@@ -588,9 +621,10 @@
       const de = fields.de.value.trim();
       if (!en || !de) return setStatus("US English und Deutsch sind Pflicht.", "#f4dedc");
 
-      const related = fields.related.value.split(",").map((s) => s.trim()).filter(Boolean);
-      const examplesEn = fields.exEn.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
-      const examplesDe = fields.exDe.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+      const relatedPairs = parsePairsText(fields.relatedPairs.value).slice(0, 3);
+      const related = relatedPairs.map((p) => p.term);
+      const examplesEn = fields.exEn.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 2);
+      const examplesDe = fields.exDe.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 2);
 
       const payload = {
         en,
@@ -598,6 +632,7 @@
         ipa: fields.ipaEn.value.trim(),
         ipaDe: fields.ipaDe.value.trim(),
         pos: fields.pos.value.trim(),
+        relatedPairs,
         related,
         examplesEn,
         examplesDe,
@@ -647,7 +682,8 @@
           if (activeFilter === "paused") return !!w.paused;
           if (activeFilter !== "all" && bucketOf(w) !== activeFilter) return false;
           if (!q) return true;
-          return [w.en, w.de, w.pos, (w.related || []).join(" ")].some((v) => String(v || "").toLowerCase().includes(q));
+          const pairText = (w.relatedPairs || []).map((p) => `${p.term} ${p.de}`).join(" ");
+          return [w.en, w.de, w.pos, pairText].some((v) => String(v || "").toLowerCase().includes(q));
         })
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     }
@@ -667,6 +703,7 @@
         const bad = w.wrong || 0;
         const pct = rev ? Math.round((ok / rev) * 100) : 0;
         const isConfirm = pendingDeleteId === w.id;
+        const pairs = (w.relatedPairs || []).slice(0, 3);
 
         return `
           <div class="item ${w.paused ? "paused" : ""}">
@@ -678,6 +715,12 @@
               </div>
               <span class="badge badge-${b}">Kat ${b}</span>
             </div>
+
+            ${pairs.length ? `
+              <div class="pairs">
+                ${pairs.map((p) => `<span class="pair-pill">${esc(p.term)}${p.de ? ` → ${esc(p.de)}` : ""}</span>`).join("")}
+              </div>
+            ` : ""}
 
             <div class="meta">
               ${w.pos ? `Wortart: ${esc(w.pos)} · ` : ""}Abfragen: ${rev}x · richtig ${ok}x · falsch ${bad}x · Quote ${pct}%${w.paused ? " · Pausiert" : ""}
