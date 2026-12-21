@@ -343,9 +343,16 @@
       min-height: 1.2em;
     }
 
-    .muted {
+    .related-line {
       color: var(--muted);
-      font-size: 0.86rem;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      margin-top: 6px;
+      border-top: 1px solid rgba(102, 95, 87, 0.22);
+      padding-top: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .face-foot {
@@ -370,13 +377,13 @@
     .sentences {
       margin: 6px 0;
       overflow-y: auto;
-      max-height: 148px;
+      max-height: 142px;
     }
 
     .sentence-row {
       font-weight: 400;
       font-size: 0.92rem;
-      line-height: 1.38;
+      line-height: 1.4;
       padding: 6px 0;
       border-bottom: 1px solid rgba(102, 95, 87, 0.26);
     }
@@ -544,7 +551,7 @@
 
           <div class="sentences" id="helpSentences"></div>
 
-          <div class="muted" id="helpRelated"></div>
+          <div class="related-line" id="helpRelated"></div>
         </div>
       </div>
 
@@ -678,18 +685,26 @@
         ? raw.examplesDe
         : String(raw.exampleDe || raw.deExample || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
 
-      const related = Array.isArray(raw.related)
-        ? raw.related.filter(Boolean)
-        : String(raw.related || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const relatedPairs = Array.isArray(raw.relatedPairs) && raw.relatedPairs.length
+        ? raw.relatedPairs
+            .map((p) => (typeof p === "string"
+              ? { term: p.trim(), de: "" }
+              : { term: String(p?.term || "").trim(), de: String(p?.de || "").trim() }))
+            .filter((p) => p.term)
+        : (Array.isArray(raw.related) ? raw.related : String(raw.related || "").split(","))
+            .map((s) => String(s || "").trim())
+            .filter(Boolean)
+            .map((term) => ({ term, de: "" }));
 
       return {
         ...raw,
         pos,
         ipa,
         ipaDe,
-        examplesEn: exEnArr.slice(0, 3),
-        examplesDe: exDeArr.slice(0, 3),
-        related
+        examplesEn: exEnArr.slice(0, 2),
+        examplesDe: exDeArr.slice(0, 2),
+        relatedPairs,
+        related: relatedPairs.map((p) => p.term)
       };
     }
 
@@ -735,13 +750,13 @@
     function getSentences(item, isDe) {
       const list = isDe ? item.examplesDe : item.examplesEn;
       if (Array.isArray(list) && list.length) {
-        return list.map((s) => String(s || "").trim()).filter(Boolean).slice(0, 3);
+        return list.map((s) => String(s || "").trim()).filter(Boolean).slice(0, 2);
       }
 
       const single = isDe ? item.exampleDe : item.exampleEn;
       if (!single) return [];
 
-      return String(single).split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+      return String(single).split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 2);
     }
 
     function bucketWeight(w) {
@@ -948,8 +963,10 @@
         ? sentences.map((s) => `<div class="sentence-row">${highlightWord(s, targetWord)}</div>`).join("")
         : `<div class="sentence-row">${showDe ? "Kein deutscher Beispielsatz gespeichert." : "Kein englischer Beispielsatz gespeichert."}</div>`;
 
-      const rel = Array.isArray(item.related) ? item.related.filter(Boolean) : [];
-      helpRelated.textContent = rel.length ? "Verwandt: " + rel.join(", ") : "";
+      const pairs = (item.relatedPairs || []).slice(0, 3);
+      helpRelated.textContent = pairs.length
+        ? pairs.map((p) => (p.de ? `${p.term} → ${p.de}` : p.term)).join(" · ")
+        : "";
 
       stageWrap.classList.add("is-info");
       try {
