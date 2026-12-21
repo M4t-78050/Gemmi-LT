@@ -356,6 +356,10 @@
     const side = () => (direction === "mixed" ? mixedSide : direction);
     const bucketOf = (w) => (["A", "B", "C"].includes(w?.bucket) ? w.bucket : "A");
 
+    function isGermanVisible() {
+      return (side() === "de-us" && !flipped) || (side() === "us-de" && flipped);
+    }
+
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
@@ -366,18 +370,24 @@
 
     function highlightWord(sentence, targetWord) {
       const safeSentence = esc(sentence);
-      const cleanTarget = String(targetWord || "").trim();
-      if (!cleanTarget) return safeSentence;
-      const re = new RegExp(`(${escapeRegExp(esc(cleanTarget))})`, "gi");
+      const clean = String(targetWord || "").trim();
+      if (!clean) return safeSentence;
+      const stem = clean.length > 4 ? clean.slice(0, -1) : clean;
+      const terms = [...new Set([clean, stem].filter(Boolean))]
+        .sort((a, b) => b.length - a.length)
+        .map((t) => escapeRegExp(esc(t)));
+      const re = new RegExp(`(${terms.join("|")})`, "gi");
       return safeSentence.replace(re, "<strong>$1</strong>");
     }
 
     function getSentences(item, isDe) {
       const list = isDe ? item.examplesDe : item.examplesEn;
-      if (Array.isArray(list) && list.length) return list.map((s) => String(s || "").trim()).filter(Boolean).slice(0, 3);
-      const fallback = isDe ? item.exampleDe : item.exampleEn;
-      if (!fallback) return [];
-      return String(fallback).split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+      if (Array.isArray(list) && list.length) {
+        return list.map((s) => String(s || "").trim()).filter(Boolean).slice(0, 3);
+      }
+      const single = isDe ? item.exampleDe : item.exampleEn;
+      if (!single) return [];
+      return String(single).split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
     }
 
     function bucketWeight(w) {
@@ -511,7 +521,7 @@
 
     audioBtn.onclick = () => {
       const item = current(); if (!item || !("speechSynthesis" in window)) return;
-      const speakEn = (side() === "us-de" && !flipped) || (side() === "de-us" && flipped);
+      const speakEn = !isGermanVisible();
       const u = new SpeechSynthesisUtterance(speakEn ? (item.en || item.de) : (item.de || item.en));
       u.lang = speakEn ? "en-US" : "de-DE";
       speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -523,16 +533,16 @@
     };
     helpBtn.addEventListener("pointerdown", (e) => {
       const item = current(); if (!item) return;
-      const isDeSide = side() === "de-us";
+      const showDe = isGermanVisible();
       helpPointer = e.pointerId;
-      helpLabel.textContent = isDeSide ? "Help · DE" : "Help · US";
+      helpLabel.textContent = showDe ? "Help · DE" : "Help · US";
       helpBucket.textContent = `Kat ${bucketOf(item)}`;
 
-      const sentences = getSentences(item, isDeSide);
-      const targetWord = isDeSide ? item.de : item.en;
+      const sentences = getSentences(item, showDe);
+      const targetWord = showDe ? item.de : item.en;
       helpSentences.innerHTML = sentences.length
         ? sentences.map((s) => `<div class="sentence-row">${highlightWord(s, targetWord)}</div>`).join("")
-        : `<div class="sentence-row">${isDeSide ? "Kein deutscher Beispielsatz gespeichert." : "Kein englischer Beispielsatz gespeichert."}</div>`;
+        : `<div class="sentence-row">${showDe ? "Kein deutscher Beispielsatz gespeichert." : "Kein englischer Beispielsatz gespeichert."}</div>`;
 
       const rel = Array.isArray(item.related) ? item.related.filter(Boolean) : [];
       helpRelated.textContent = rel.length ? "Verwandt: " + rel.join(", ") : "";
