@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Gemmi-LT" />
   <title>Gemmi-LT 2</title>
+
   <style>
     :root {
       --bg: #e7e1d6;
@@ -27,148 +28,351 @@
       --border: #c7bdb0;
       --shadow: #b3a797;
     }
-    * { box-sizing: border-box; }
-    html, body {
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
       margin: 0;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-text-size-adjust: 100%;
     }
-    body { padding: 16px 16px 84px; }
-    .wrap { max-width: 720px; margin: 0 auto; }
 
-    .no-select, .no-select * {
+    body {
+      padding: 16px 16px 84px;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .no-select,
+    .no-select * {
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; position: relative; }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     .logo-badge {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: var(--card); border: 1.5px solid var(--border);
-      display: grid; place-items: center; font-weight: 800; color: var(--accent);
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: var(--accent);
       box-shadow: 0 3px 0 var(--shadow), 0 8px 16px rgba(37, 34, 31, 0.12);
     }
-    h1 { font-size: 1.3rem; margin: 0; }
-    .sub { color: var(--muted); font-size: 0.85rem; }
 
-    .btn, .icon-btn, .menu-item {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      border-radius: 12px; font-weight: 700; text-decoration: none; cursor: pointer;
+    h1 {
+      font-size: 1.3rem;
+      margin: 0;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .btn,
+    .nav-link,
+    .icon-btn,
+    .menu-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
       touch-action: manipulation;
       transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease;
     }
-    .icon-btn {
-      width: 44px; height: 44px; padding: 0; font-size: 1.25rem;
-      background: var(--card); color: var(--text); border: 1.5px solid var(--border);
+
+    .nav-link {
+      height: 44px;
+      padding: 0 13px;
+      font-size: 0.9rem;
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--border);
       box-shadow: 0 3px 0 var(--shadow), 0 6px 12px rgba(37, 34, 31, 0.08);
     }
-    .btn { padding: 12px 16px; font-size: 1rem; border: 1.5px solid transparent; }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 1.25rem;
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 3px 0 var(--shadow), 0 6px 12px rgba(37, 34, 31, 0.08);
+    }
+
+    .btn {
+      padding: 12px 16px;
+      font-size: 1rem;
+      border: 1.5px solid transparent;
+    }
 
     .btn-accent {
-      background: var(--accent); color: var(--accent-ink); border-color: var(--accent-shadow);
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent-shadow);
       box-shadow: 0 4px 0 var(--accent-shadow), 0 10px 18px rgba(94, 59, 38, 0.18);
     }
+
     .btn-rose {
-      background: var(--rose); color: var(--rose-ink); border-color: var(--rose-shadow);
+      background: var(--rose);
+      color: var(--rose-ink);
+      border-color: var(--rose-shadow);
       box-shadow: 0 4px 0 var(--rose-shadow), 0 10px 18px rgba(133, 80, 87, 0.18);
     }
+
     .btn-next {
-      background: var(--next-bg); color: var(--next-ink); border-color: var(--next-shadow);
+      background: var(--next-bg);
+      color: var(--next-ink);
+      border-color: var(--next-shadow);
       box-shadow: 0 4px 0 var(--next-shadow), 0 10px 18px rgba(157, 115, 73, 0.18);
     }
+
     .btn-surface {
-      background: var(--surface); color: var(--text); border-color: var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
       box-shadow: 0 3px 0 var(--shadow), 0 6px 12px rgba(37, 34, 31, 0.08);
     }
-    .btn:active, .icon-btn:active, .menu-item:active {
+
+    .btn:active,
+    .nav-link:active,
+    .icon-btn:active,
+    .menu-item:active {
       transform: translateY(2px);
       box-shadow: 0 1px 0 var(--shadow), 0 2px 4px rgba(37, 34, 31, 0.1);
     }
 
     .menu-popover {
-      position: absolute; top: 54px; right: 0; width: 220px;
-      background: var(--card); border: 1.5px solid var(--border); border-radius: 14px;
-      padding: 6px; display: none; flex-direction: column; gap: 4px; z-index: 30;
+      position: absolute;
+      top: 54px;
+      right: 0;
+      width: 220px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 30;
       box-shadow: 0 16px 32px rgba(37, 34, 31, 0.2);
     }
-    .menu-popover.open { display: flex; }
-    .menu-item {
-      width: 100%; justify-content: flex-start; padding: 11px 12px;
-      background: transparent; color: var(--text); border: none; font-size: 0.95rem;
+
+    .menu-popover.open {
+      display: flex;
     }
-    .menu-item:hover, .menu-item:active { background: var(--surface); transform: none; box-shadow: none; }
+
+    .menu-item {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 11px 12px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 0.95rem;
+    }
+
+    .menu-item:hover,
+    .menu-item:active {
+      background: var(--surface);
+      transform: none;
+      box-shadow: none;
+    }
 
     .status {
-      font-size: 0.84rem; padding: 10px 12px; border-radius: 11px;
-      background: #ddd5c7; border: 1px solid var(--border); margin-bottom: 14px;
+      font-size: 0.84rem;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: #ddd5c7;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
     }
+
     .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
       box-shadow: 0 10px 24px rgba(37, 34, 31, 0.08);
     }
 
     .stage-wrap {
-      position: relative; border-radius: 18px;
+      position: relative;
+      border-radius: 18px;
       box-shadow: 0 18px 34px rgba(37, 34, 31, 0.18), 0 4px 10px rgba(37, 34, 31, 0.1);
     }
+
     .flip-scene {
-      perspective: 1200px; height: 230px; position: relative;
+      perspective: 1200px;
+      height: 230px;
+      position: relative;
       transition: opacity 0.14s ease;
     }
+
     .stage-wrap.is-info .flip-scene {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
     }
+
     .flip-card {
-      width: 100%; height: 100%; position: relative;
+      width: 100%;
+      height: 100%;
+      position: relative;
       transform-style: preserve-3d;
       transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
     }
-    .flip-card.is-flipped { transform: rotateY(180deg); }
+
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
     .face {
-      position: absolute; inset: 0; border-radius: 18px; padding: 18px;
-      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      padding: 18px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       border: 1.5px solid var(--border);
-      display: flex; flex-direction: column; justify-content: space-between;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       background: linear-gradient(180deg, #fbf9f5 0%, var(--card) 100%);
     }
-    .face-back { transform: rotateY(180deg); background: linear-gradient(180deg, #f3ede2 0%, var(--card-back) 100%); }
-    .flip-card.is-flipped .face-front { visibility: hidden; }
-    .flip-card:not(.is-flipped) .face-back { visibility: hidden; }
+
+    .face-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, #f3ede2 0%, var(--card-back) 100%);
+    }
+
+    .flip-card.is-flipped .face-front {
+      visibility: hidden;
+    }
+
+    .flip-card:not(.is-flipped) .face-back {
+      visibility: hidden;
+    }
 
     .info-sheet {
-      position: absolute; inset: 0; border-radius: 18px; padding: 16px 18px;
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      padding: 16px 18px;
       background: var(--card-info);
       border: 1.5px solid var(--accent);
-      display: flex; flex-direction: column; justify-content: space-between;
-      opacity: 0; transform: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      transform: none;
       pointer-events: none;
       transition: opacity 0.14s ease;
       z-index: 5;
     }
-    .stage-wrap.is-info .info-sheet { opacity: 1; pointer-events: auto; }
 
-    .meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .word { font-size: 1.55rem; font-weight: 750; margin: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ipa { font-size: 0.96rem; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 1.2em; }
-    .muted { color: var(--muted); font-size: 0.86rem; }
-
-    .face-foot { display: flex; justify-content: flex-end; align-items: center; min-height: 26px; }
-    .flip-hint {
-      width: 30px; height: 26px; border-radius: 999px;
-      display: inline-flex; align-items: center; justify-content: center;
-      color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+    .stage-wrap.is-info .info-sheet {
+      opacity: 1;
+      pointer-events: auto;
     }
 
-    .sentences { margin: 6px 0; overflow-y: auto; max-height: 148px; }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .word {
+      font-size: 1.55rem;
+      font-weight: 750;
+      margin: 4px 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ipa {
+      font-size: 0.96rem;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-height: 1.2em;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .face-foot {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      min-height: 26px;
+    }
+
+    .flip-hint {
+      width: 30px;
+      height: 26px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .sentences {
+      margin: 6px 0;
+      overflow-y: auto;
+      max-height: 148px;
+    }
+
     .sentence-row {
       font-weight: 400;
       font-size: 0.92rem;
@@ -176,25 +380,89 @@
       padding: 6px 0;
       border-bottom: 1px solid rgba(102, 95, 87, 0.26);
     }
-    .sentence-row:last-child { border-bottom: none; }
-    .sentence-row strong { font-weight: 800; color: var(--text); }
 
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
-    .row .btn { flex: 1 1 140px; }
-    .stats-line { margin-top: 8px; font-size: 0.9rem; color: var(--muted); }
-    input, textarea, select {
-      width: 100%; padding: 10px 12px; border-radius: 11px;
-      border: 1px solid var(--border); background: #fbf9f5; color: var(--text); font-size: 1rem;
+    .sentence-row:last-child {
+      border-bottom: none;
     }
-    .hidden { display: none; }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .gauge { display: flex; align-items: center; gap: 12px; }
-    .gauge-val { font-weight: 800; font-size: 1.05rem; }
-    .modal { position: fixed; inset: 0; background: rgba(37, 34, 31, 0.5); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40; }
-    .modal.open { display: flex; }
-    .modal-box { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+
+    .sentence-row strong {
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .row .btn {
+      flex: 1 1 140px;
+    }
+
+    .stats-line {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #fbf9f5;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gauge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gauge-val {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(37, 34, 31, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
   </style>
 </head>
+
 <body>
   <div class="wrap">
     <div class="top-bar no-select">
@@ -206,10 +474,13 @@
         </div>
       </div>
 
-      <button id="menuBtn" class="icon-btn" type="button" aria-label="Menü" aria-expanded="false">☰</button>
+      <div class="top-actions">
+        <a class="nav-link" href="./dictionary.html">Wörterbuch</a>
+        <button id="menuBtn" class="icon-btn" type="button" aria-label="Menü" aria-expanded="false">☰</button>
+      </div>
 
       <nav id="menuPopover" class="menu-popover" aria-label="Optionen">
-        <a class="menu-item" href="./dictionary.html">📖 Wörterbuch</a>
+        <a class="menu-item" href="./dictionary.html?add=1">➕ Wort hinzufügen</a>
         <button id="modeBtn" class="menu-item" type="button">⇄ Richtung</button>
         <button id="settingsBtn" class="menu-item" type="button">⚙️ API-Key</button>
       </nav>
@@ -222,11 +493,16 @@
         <div class="flip-scene">
           <div class="flip-card" id="flipCard" role="button" tabindex="0">
             <div class="face face-front">
-              <div class="meta"><span id="frontDir">US</span><span id="frontPos">—</span></div>
+              <div class="meta">
+                <span id="frontDir">US</span>
+                <span id="frontPos">—</span>
+              </div>
+
               <div>
                 <div class="word" id="frontWord">Keine Karten</div>
                 <div class="ipa" id="frontIpa"></div>
               </div>
+
               <div class="face-foot">
                 <span class="flip-hint" title="Karte drehen" aria-label="Karte drehen">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -236,12 +512,18 @@
                 </span>
               </div>
             </div>
+
             <div class="face face-back">
-              <div class="meta"><span id="backDir">DE</span><span id="backPos">Details</span></div>
+              <div class="meta">
+                <span id="backDir">DE</span>
+                <span id="backPos">Details</span>
+              </div>
+
               <div>
                 <div class="word" id="backWord">—</div>
                 <div class="ipa" id="backIpa"></div>
               </div>
+
               <div class="face-foot">
                 <span class="flip-hint" title="Zurückdrehen" aria-label="Zurückdrehen">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -255,8 +537,13 @@
         </div>
 
         <div class="info-sheet" id="infoSheet">
-          <div class="meta"><span id="helpLabel">Help</span><span id="helpPos">—</span></div>
+          <div class="meta">
+            <span id="helpLabel">Help</span>
+            <span id="helpPos">—</span>
+          </div>
+
           <div class="sentences" id="helpSentences"></div>
+
           <div class="muted" id="helpRelated"></div>
         </div>
       </div>
@@ -265,6 +552,7 @@
         <button id="rightBtn" class="btn btn-rose" type="button">✓</button>
         <button id="nextBtn" class="btn btn-next" type="button">Weiter</button>
       </div>
+
       <div class="row no-select">
         <button id="audioBtn" class="btn btn-surface" type="button">Audio</button>
         <button id="helpBtn" class="btn btn-surface" type="button">help</button>
@@ -277,38 +565,22 @@
           <path d="M 6 32 A 26 26 0 0 1 58 32" fill="none" stroke="#dfd8cb" stroke-width="7" stroke-linecap="round" />
           <path id="gaugeArc" d="M 6 32 A 26 26 0 0 1 58 32" fill="none" stroke="#8c5a3c" stroke-width="7" stroke-linecap="round" stroke-dasharray="82" stroke-dashoffset="82" />
         </svg>
+
         <div>
           <div class="gauge-val" id="statsSummary">Geübt: 0 Wörter · Quote: 0%</div>
           <div class="stats-line" id="statsDetail">Abfragen: 0x · richtig 0x · Quote 0%</div>
         </div>
       </div>
     </div>
-
-    <div class="panel">
-      <div class="card-head">
-        <strong>Neues Wort</strong>
-        <button id="toggleAddBtn" class="btn btn-surface" type="button">Öffnen</button>
-      </div>
-      <div id="addBox" class="hidden">
-        <div class="row"><input id="enInput" placeholder="US English" /></div>
-        <div class="row"><input id="deInput" placeholder="Deutsch" /></div>
-        <div class="row">
-          <button id="autoBtn" class="btn btn-surface" type="button">Auto-KI</button>
-          <button id="saveBtn" class="btn btn-accent" type="button">Speichern</button>
-        </div>
-        <div class="row"><input id="ipaEnInput" placeholder="US IPA" /></div>
-        <div class="row"><input id="ipaDeInput" placeholder="DE IPA" /></div>
-        <div class="row"><input id="posInput" placeholder="Wortart (z. B. noun, verb)" /></div>
-        <div class="row"><input id="relatedInput" placeholder="Verwandte Begriffe (Komma getrennt)" /></div>
-        <div class="row"><textarea id="exEnInput" rows="3" placeholder="Beispiele US (1 Satz pro Zeile, max. 3)"></textarea></div>
-        <div class="row"><textarea id="exDeInput" rows="3" placeholder="Beispiele DE (1 Satz pro Zeile, max. 3)"></textarea></div>
-      </div>
-    </div>
   </div>
 
   <div class="modal" id="modeModal">
     <div class="modal-box">
-      <div class="card-head"><strong>Richtung</strong><button id="closeMode" class="btn btn-surface" type="button">Zu</button></div>
+      <div class="card-head">
+        <strong>Richtung</strong>
+        <button id="closeMode" class="btn btn-surface" type="button">Zu</button>
+      </div>
+
       <div class="row">
         <select id="dirSelect">
           <option value="us-de">US → DE</option>
@@ -321,16 +593,25 @@
 
   <div class="modal" id="settingsModal">
     <div class="modal-box">
-      <div class="card-head"><strong>Gemini Key</strong><button id="closeSettings" class="btn btn-surface" type="button">Zu</button></div>
-      <div class="row"><input id="keyInput" type="password" placeholder="API Key (nur lokal)" autocomplete="off" /></div>
-      <div class="row"><button id="saveKeyBtn" class="btn btn-accent" type="button">Speichern</button></div>
+      <div class="card-head">
+        <strong>Gemini Key</strong>
+        <button id="closeSettings" class="btn btn-surface" type="button">Zu</button>
+      </div>
+
+      <div class="row">
+        <input id="keyInput" type="password" placeholder="API Key (nur lokal)" autocomplete="off" />
+      </div>
+
+      <div class="row">
+        <button id="saveKeyBtn" class="btn btn-accent" type="button">Speichern</button>
+      </div>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, updateDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, updateDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
@@ -363,17 +644,54 @@
     const menuBtn = document.getElementById("menuBtn");
     const menuPopover = document.getElementById("menuPopover");
 
-    let words = [], activeCardId = null, flipped = false, uid = null, unsub = null;
+    let words = [];
+    let activeCardId = null;
+    let flipped = false;
+    let uid = null;
+    let unsub = null;
     let direction = localStorage.getItem(DIR_STORE) || "us-de";
-    let mixedSide = "us-de", helpPointer = null;
+    let mixedSide = "us-de";
+    let helpPointer = null;
 
     const dirSelect = document.getElementById("dirSelect");
     dirSelect.value = direction;
     document.getElementById("keyInput").value = localStorage.getItem(KEY_STORE) || "";
 
-    const setStatus = (t, c = "#ddd5c7") => { statusEl.textContent = t; statusEl.style.background = c; };
+    const setStatus = (t, c = "#ddd5c7") => {
+      statusEl.textContent = t;
+      statusEl.style.background = c;
+    };
+
     const side = () => (direction === "mixed" ? mixedSide : direction);
     const bucketOf = (w) => (["A", "B", "C"].includes(w?.bucket) ? w.bucket : "A");
+
+    function normalizeWord(raw) {
+      const pos = raw.pos || raw.partOfSpeech || "";
+      const ipa = raw.ipa || raw.ipaEn || "";
+      const ipaDe = raw.ipaDe || "";
+
+      const exEnArr = Array.isArray(raw.examplesEn) && raw.examplesEn.length
+        ? raw.examplesEn
+        : String(raw.exampleEn || raw.enExample || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
+
+      const exDeArr = Array.isArray(raw.examplesDe) && raw.examplesDe.length
+        ? raw.examplesDe
+        : String(raw.exampleDe || raw.deExample || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
+
+      const related = Array.isArray(raw.related)
+        ? raw.related.filter(Boolean)
+        : String(raw.related || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+      return {
+        ...raw,
+        pos,
+        ipa,
+        ipaDe,
+        examplesEn: exEnArr.slice(0, 3),
+        examplesDe: exDeArr.slice(0, 3),
+        related
+      };
+    }
 
     function formatPos(pos, isDe) {
       const raw = String(pos || "").trim();
@@ -387,7 +705,13 @@
     }
 
     function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      return String(s || "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
     }
 
     function escapeRegExp(s) {
@@ -398,10 +722,12 @@
       const safeSentence = esc(sentence);
       const clean = String(targetWord || "").trim();
       if (!clean) return safeSentence;
+
       const stem = clean.length > 4 ? clean.slice(0, -1) : clean;
       const terms = [...new Set([clean, stem].filter(Boolean))]
         .sort((a, b) => b.length - a.length)
         .map((t) => escapeRegExp(esc(t)));
+
       const re = new RegExp(`(${terms.join("|")})`, "gi");
       return safeSentence.replace(re, "<strong>$1</strong>");
     }
@@ -411,8 +737,10 @@
       if (Array.isArray(list) && list.length) {
         return list.map((s) => String(s || "").trim()).filter(Boolean).slice(0, 3);
       }
+
       const single = isDe ? item.exampleDe : item.exampleEn;
       if (!single) return [];
+
       return String(single).split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
     }
 
@@ -426,19 +754,23 @@
     function pickNextCard(excludeId = null) {
       const pool = words.filter((w) => !w.paused);
       if (!pool.length) return null;
+
       const candidates = pool.length > 1 && excludeId ? pool.filter((w) => w.id !== excludeId) : pool;
       const total = candidates.reduce((sum, w) => sum + bucketWeight(w), 0);
+
       let r = Math.random() * total;
       for (const w of candidates) {
         r -= bucketWeight(w);
         if (r <= 0) return w;
       }
+
       return candidates[candidates.length - 1];
     }
 
     function current() {
       const active = words.find((w) => w.id === activeCardId && !w.paused);
       if (active) return active;
+
       const next = pickNextCard();
       activeCardId = next ? next.id : null;
       return next;
@@ -452,14 +784,25 @@
       if (isRight) {
         streak += 1;
         wrongStreak = 0;
-        if (b === "A" && streak >= 5) { b = "B"; streak = 0; }
-        else if (b === "B" && streak >= 3) { b = "C"; streak = 0; }
+        if (b === "A" && streak >= 5) {
+          b = "B";
+          streak = 0;
+        } else if (b === "B" && streak >= 3) {
+          b = "C";
+          streak = 0;
+        }
       } else {
         wrongStreak += 1;
         streak = 0;
-        if (b === "C") { b = "B"; wrongStreak = 0; }
-        else if (b === "B" && wrongStreak >= 2) { b = "A"; wrongStreak = 0; }
+        if (b === "C") {
+          b = "B";
+          wrongStreak = 0;
+        } else if (b === "B" && wrongStreak >= 2) {
+          b = "A";
+          wrongStreak = 0;
+        }
       }
+
       return { bucket: b, streak, wrongStreak };
     }
 
@@ -478,22 +821,36 @@
       const item = current();
       flipCard.classList.toggle("is-flipped", flipped);
       renderStats();
+
       if (!item) {
         frontPos.textContent = "—";
-        frontWord.textContent = "Keine Karten"; frontIpa.textContent = "";
-        backWord.textContent = "Wörterbuch prüfen"; backIpa.textContent = "";
+        frontWord.textContent = "Keine Karten";
+        frontIpa.textContent = "";
+        backWord.textContent = "Wörterbuch prüfen";
+        backIpa.textContent = "";
         return;
       }
+
       if (side() === "de-us") {
-        frontDir.textContent = "DE"; frontPos.textContent = formatPos(item.pos, true);
-        frontWord.textContent = item.de || ""; frontIpa.textContent = item.ipaDe || "";
-        backDir.textContent = "US"; backPos.textContent = formatPos(item.pos, false);
-        backWord.textContent = item.en || ""; backIpa.textContent = item.ipa || "";
+        frontDir.textContent = "DE";
+        frontPos.textContent = formatPos(item.pos, true);
+        frontWord.textContent = item.de || "";
+        frontIpa.textContent = item.ipaDe || "";
+
+        backDir.textContent = "US";
+        backPos.textContent = formatPos(item.pos, false);
+        backWord.textContent = item.en || "";
+        backIpa.textContent = item.ipa || "";
       } else {
-        frontDir.textContent = "US"; frontPos.textContent = formatPos(item.pos, false);
-        frontWord.textContent = item.en || ""; frontIpa.textContent = item.ipa || "";
-        backDir.textContent = "DE"; backPos.textContent = formatPos(item.pos, true);
-        backWord.textContent = item.de || ""; backIpa.textContent = item.ipaDe || "";
+        frontDir.textContent = "US";
+        frontPos.textContent = formatPos(item.pos, false);
+        frontWord.textContent = item.en || "";
+        frontIpa.textContent = item.ipa || "";
+
+        backDir.textContent = "DE";
+        backPos.textContent = formatPos(item.pos, true);
+        backWord.textContent = item.de || "";
+        backIpa.textContent = item.ipaDe || "";
       }
     }
 
@@ -511,7 +868,13 @@
 
       try {
         await updateDoc(doc(db, "users", uid, "vocab", item.id), {
-          reviews, correct, wrong, streak, wrongStreak, bucket, lastReviewedAt
+          reviews,
+          correct,
+          wrong,
+          streak,
+          wrongStreak,
+          bucket,
+          lastReviewedAt
         });
       } catch (e) {
         setStatus("Stats-Fehler: " + e.message, "#f4dedc");
@@ -521,6 +884,7 @@
       helpPointer = null;
       stageWrap.classList.remove("is-info");
       mixedSide = Math.random() < 0.5 ? "us-de" : "de-us";
+
       const next = pickNextCard(item.id);
       activeCardId = next ? next.id : null;
       render();
@@ -536,28 +900,42 @@
       const open = menuPopover.classList.toggle("open");
       menuBtn.setAttribute("aria-expanded", String(open));
     };
+
     document.addEventListener("click", (e) => {
       if (!menuPopover.contains(e.target) && e.target !== menuBtn) closeMenu();
     });
 
-    flipCard.onclick = () => { helpPointer = null; stageWrap.classList.remove("is-info"); flipped = !flipped; render(); };
+    flipCard.onclick = () => {
+      helpPointer = null;
+      stageWrap.classList.remove("is-info");
+      flipped = !flipped;
+      render();
+    };
+
     rightBtn.onclick = () => rateCard(true);
     nextBtn.onclick = () => rateCard(false);
 
     audioBtn.onclick = () => {
-      const item = current(); if (!item || !("speechSynthesis" in window)) return;
+      const item = current();
+      if (!item || !("speechSynthesis" in window)) return;
+
       const speakEn = !isGermanVisible();
       const u = new SpeechSynthesisUtterance(speakEn ? (item.en || item.de) : (item.de || item.en));
       u.lang = speakEn ? "en-US" : "de-DE";
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
     };
 
     const closeHelp = (e) => {
       if (e && helpPointer !== null && e.pointerId !== helpPointer) return;
-      helpPointer = null; stageWrap.classList.remove("is-info");
+      helpPointer = null;
+      stageWrap.classList.remove("is-info");
     };
+
     helpBtn.addEventListener("pointerdown", (e) => {
-      const item = current(); if (!item) return;
+      const item = current();
+      if (!item) return;
+
       const showDe = isGermanVisible();
       helpPointer = e.pointerId;
       helpLabel.textContent = showDe ? "Help · DE" : "Help · US";
@@ -565,85 +943,69 @@
 
       const sentences = getSentences(item, showDe);
       const targetWord = showDe ? item.de : item.en;
+
       helpSentences.innerHTML = sentences.length
         ? sentences.map((s) => `<div class="sentence-row">${highlightWord(s, targetWord)}</div>`).join("")
         : `<div class="sentence-row">${showDe ? "Kein deutscher Beispielsatz gespeichert." : "Kein englischer Beispielsatz gespeichert."}</div>`;
 
       const rel = Array.isArray(item.related) ? item.related.filter(Boolean) : [];
       helpRelated.textContent = rel.length ? "Verwandt: " + rel.join(", ") : "";
+
       stageWrap.classList.add("is-info");
-      try { helpBtn.setPointerCapture(e.pointerId); } catch (_) {}
+      try {
+        helpBtn.setPointerCapture(e.pointerId);
+      } catch (_) {}
     });
+
     helpBtn.addEventListener("pointerup", closeHelp);
     helpBtn.addEventListener("pointercancel", closeHelp);
     helpBtn.addEventListener("lostpointercapture", closeHelp);
 
-    toggleAddBtn.onclick = () => addBox.classList.toggle("hidden");
-    modeBtn.onclick = () => { closeMenu(); modeModal.classList.add("open"); };
-    closeMode.onclick = () => modeModal.classList.remove("open");
-    settingsBtn.onclick = () => { closeMenu(); settingsModal.classList.add("open"); };
-    closeSettings.onclick = () => settingsModal.classList.remove("open");
-    dirSelect.onchange = () => { direction = dirSelect.value; localStorage.setItem(DIR_STORE, direction); flipped = false; render(); };
-    saveKeyBtn.onclick = () => { localStorage.setItem(KEY_STORE, keyInput.value.trim()); settingsModal.classList.remove("open"); setStatus("Key gespeichert.", "#dcebe1"); };
-
-    autoBtn.onclick = async () => {
-      const key = localStorage.getItem(KEY_STORE) || "";
-      const en = enInput.value.trim(), de = deInput.value.trim();
-      if (!key || (!en && !de)) return setStatus("Key und Wort nötig.", "#f4dedc");
-      setStatus("Auto-KI läuft…");
-      const prompt = `Strict JSON only. Keys: en,ipa,de,ipaDe,pos,related,examplesEn,examplesDe. related is array of strings. examplesEn is array of 3 short US English sentences containing en. examplesDe is array of 3 short German sentences containing de. EN:"${en}" DE:"${de}"`;
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
-        });
-        if (!res.ok) return setStatus("KI HTTP " + res.status, "#f4dedc");
-        const data = await res.json();
-        const p = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
-        if (p.en && !en) enInput.value = p.en;
-        if (p.de && !de) deInput.value = p.de;
-        ipaEnInput.value = p.ipa || ""; ipaDeInput.value = p.ipaDe || ""; posInput.value = p.pos || "";
-        relatedInput.value = Array.isArray(p.related) ? p.related.join(", ") : "";
-        exEnInput.value = Array.isArray(p.examplesEn) ? p.examplesEn.slice(0, 3).join("\n") : (p.exampleEn || "");
-        exDeInput.value = Array.isArray(p.examplesDe) ? p.examplesDe.slice(0, 3).join("\n") : (p.exampleDe || "");
-        setStatus("Auto-KI fertig.", "#dcebe1");
-      } catch (e) {
-        setStatus("KI-Fehler: " + e.message, "#f4dedc");
-      }
+    modeBtn.onclick = () => {
+      closeMenu();
+      modeModal.classList.add("open");
     };
 
-    saveBtn.onclick = async () => {
-      if (!uid) return;
-      const en = enInput.value.trim(), de = deInput.value.trim();
-      if (!en || !de) return setStatus("EN + DE nötig.", "#f4dedc");
-      const related = relatedInput.value.split(",").map((s) => s.trim()).filter(Boolean);
-      const examplesEn = exEnInput.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
-      const examplesDe = exDeInput.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
-      try {
-        await addDoc(collection(db, "users", uid, "vocab"), {
-          en, de, ipa: ipaEnInput.value.trim(), ipaDe: ipaDeInput.value.trim(),
-          pos: posInput.value.trim(), related,
-          examplesEn, examplesDe,
-          exampleEn: examplesEn[0] || "", exampleDe: examplesDe[0] || "",
-          paused: false, createdAt: Date.now(),
-          reviews: 0, correct: 0, wrong: 0, streak: 0, wrongStreak: 0, bucket: "A", lastReviewedAt: 0
-        });
-        [enInput, deInput, ipaEnInput, ipaDeInput, posInput, relatedInput, exEnInput, exDeInput].forEach((i) => (i.value = ""));
-        setStatus("Gespeichert.", "#dcebe1");
-      } catch (e) {
-        setStatus("Speicherfehler: " + e.message, "#f4dedc");
-      }
+    closeMode.onclick = () => modeModal.classList.remove("open");
+
+    settingsBtn.onclick = () => {
+      closeMenu();
+      settingsModal.classList.add("open");
+    };
+
+    closeSettings.onclick = () => settingsModal.classList.remove("open");
+
+    dirSelect.onchange = () => {
+      direction = dirSelect.value;
+      localStorage.setItem(DIR_STORE, direction);
+      flipped = false;
+      render();
+    };
+
+    saveKeyBtn.onclick = () => {
+      localStorage.setItem(KEY_STORE, keyInput.value.trim());
+      settingsModal.classList.remove("open");
+      setStatus("Key gespeichert.", "#dcebe1");
     };
 
     onAuthStateChanged(auth, async (user) => {
-      if (!user) { await signInAnonymously(auth).catch((e) => setStatus("Auth: " + e.message, "#f4dedc")); return; }
+      if (!user) {
+        await signInAnonymously(auth).catch((e) => setStatus("Auth: " + e.message, "#f4dedc"));
+        return;
+      }
+
       uid = user.uid;
       if (unsub) unsub();
-      unsub = onSnapshot(collection(db, "users", uid, "vocab"), (snap) => {
-        words = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setStatus(`Verbunden (${words.length} Karten · UID ${uid.slice(0, 8)}…).`, "#dcebe1");
-        render();
-      }, (e) => setStatus("Firestore: " + e.message, "#f4dedc"));
+
+      unsub = onSnapshot(
+        collection(db, "users", uid, "vocab"),
+        (snap) => {
+          words = snap.docs.map((d) => normalizeWord({ id: d.id, ...d.data() }));
+          setStatus(`Verbunden (${words.length} Karten · UID ${uid.slice(0, 8)}…).`, "#dcebe1");
+          render();
+        },
+        (e) => setStatus("Firestore: " + e.message, "#f4dedc")
+      );
     });
   </script>
 </body>
