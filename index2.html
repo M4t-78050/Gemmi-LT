@@ -117,7 +117,15 @@
       position: relative; border-radius: 18px;
       box-shadow: 0 18px 34px rgba(37, 34, 31, 0.18), 0 4px 10px rgba(37, 34, 31, 0.1);
     }
-    .flip-scene { perspective: 1200px; height: 230px; position: relative; }
+    .flip-scene {
+      perspective: 1200px; height: 230px; position: relative;
+      transition: opacity 0.14s ease;
+    }
+    .stage-wrap.is-info .flip-scene {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
     .flip-card {
       width: 100%; height: 100%; position: relative;
       transform-style: preserve-3d;
@@ -138,15 +146,15 @@
 
     .info-sheet {
       position: absolute; inset: 0; border-radius: 18px; padding: 16px 18px;
-      background: linear-gradient(180deg, #f5f0e6 0%, var(--card-info) 100%);
+      background: var(--card-info);
       border: 1.5px solid var(--accent);
       display: flex; flex-direction: column; justify-content: space-between;
-      opacity: 0; transform: translateY(10px) scale(0.985);
+      opacity: 0; transform: none;
       pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.14s ease;
       z-index: 5;
     }
-    .stage-wrap.is-info .info-sheet { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .stage-wrap.is-info .info-sheet { opacity: 1; pointer-events: auto; }
 
     .meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .word { font-size: 1.55rem; font-weight: 750; margin: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -247,7 +255,7 @@
         </div>
 
         <div class="info-sheet" id="infoSheet">
-          <div class="meta"><span id="helpLabel">Help</span><span id="helpBucket">Kat A</span></div>
+          <div class="meta"><span id="helpLabel">Help</span><span id="helpPos">—</span></div>
           <div class="sentences" id="helpSentences"></div>
           <div class="muted" id="helpRelated"></div>
         </div>
@@ -334,6 +342,17 @@
     const KEY_STORE = "gemmi_lt_gemini_api_key";
     const DIR_STORE = "gemmi_lt_direction";
 
+    const POS_DE = {
+      noun: "Substantiv",
+      verb: "Verb",
+      adjective: "Adjektiv",
+      adverb: "Adverb",
+      pronoun: "Pronomen",
+      preposition: "Präposition",
+      conjunction: "Konjunktion",
+      interjection: "Interjektion"
+    };
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -355,6 +374,13 @@
     const setStatus = (t, c = "#ddd5c7") => { statusEl.textContent = t; statusEl.style.background = c; };
     const side = () => (direction === "mixed" ? mixedSide : direction);
     const bucketOf = (w) => (["A", "B", "C"].includes(w?.bucket) ? w.bucket : "A");
+
+    function formatPos(pos, isDe) {
+      const raw = String(pos || "").trim();
+      if (!raw) return "—";
+      if (!isDe) return raw;
+      return POS_DE[raw.toLowerCase()] || raw;
+    }
 
     function isGermanVisible() {
       return (side() === "de-us" && !flipped) || (side() === "us-de" && flipped);
@@ -458,16 +484,15 @@
         backWord.textContent = "Wörterbuch prüfen"; backIpa.textContent = "";
         return;
       }
-      const posLabel = item.pos || "—";
       if (side() === "de-us") {
-        frontDir.textContent = "DE"; frontPos.textContent = posLabel;
+        frontDir.textContent = "DE"; frontPos.textContent = formatPos(item.pos, true);
         frontWord.textContent = item.de || ""; frontIpa.textContent = item.ipaDe || "";
-        backDir.textContent = "US"; backPos.textContent = posLabel;
+        backDir.textContent = "US"; backPos.textContent = formatPos(item.pos, false);
         backWord.textContent = item.en || ""; backIpa.textContent = item.ipa || "";
       } else {
-        frontDir.textContent = "US"; frontPos.textContent = posLabel;
+        frontDir.textContent = "US"; frontPos.textContent = formatPos(item.pos, false);
         frontWord.textContent = item.en || ""; frontIpa.textContent = item.ipa || "";
-        backDir.textContent = "DE"; backPos.textContent = posLabel;
+        backDir.textContent = "DE"; backPos.textContent = formatPos(item.pos, true);
         backWord.textContent = item.de || ""; backIpa.textContent = item.ipaDe || "";
       }
     }
@@ -536,7 +561,7 @@
       const showDe = isGermanVisible();
       helpPointer = e.pointerId;
       helpLabel.textContent = showDe ? "Help · DE" : "Help · US";
-      helpBucket.textContent = `Kat ${bucketOf(item)}`;
+      helpPos.textContent = formatPos(item.pos, showDe);
 
       const sentences = getSentences(item, showDe);
       const targetWord = showDe ? item.de : item.en;
