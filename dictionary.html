@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Gemmi-LT Wörterbuch" />
+  <title>Gemmi-LT · Wörterbuch</title>
+  <style>
+    :root {
+      --bg: #e7e1d6;
+      --card: #f5f1ea;
+      --surface: #dfd8cb;
+      --text: #25221f;
+      --muted: #665f57;
+      --accent: #8c5a3c;
+      --accent-shadow: #5e3b26;
+      --accent-ink: #fdfbf7;
+      --danger: #b04b47;
+      --danger-shadow: #7a2e2b;
+      --danger-ink: #fff8f7;
+      --border: #c7bdb0;
+      --shadow: #b3a797;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    body { padding: 16px 16px 84px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: var(--card); border: 1.5px solid var(--border);
+      display: grid; place-items: center; font-weight: 800; color: var(--accent);
+      box-shadow: 0 3px 0 var(--shadow), 0 8px 16px rgba(37, 34, 31, 0.12);
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+
+    .btn, .nav-link, .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 12px; font-weight: 700; text-decoration: none; cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .nav-link {
+      height: 44px; padding: 0 14px; font-size: 0.92rem;
+      background: var(--card); color: var(--text); border: 1.5px solid var(--border);
+      box-shadow: 0 3px 0 var(--shadow), 0 6px 12px rgba(37, 34, 31, 0.08);
+    }
+    .btn {
+      padding: 9px 12px; font-size: 0.88rem; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text);
+      box-shadow: 0 2px 0 var(--shadow);
+    }
+    .btn-danger {
+      background: var(--danger); color: var(--danger-ink); border-color: var(--danger-shadow);
+      box-shadow: 0 2px 0 var(--danger-shadow);
+    }
+    .btn:active, .nav-link:active, .chip:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--shadow);
+    }
+
+    .status {
+      font-size: 0.84rem; padding: 10px 12px; border-radius: 11px;
+      background: #ddd5c7; border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 10px 24px rgba(37, 34, 31, 0.08);
+    }
+
+    .stats-title { font-weight: 800; font-size: 1.05rem; margin-bottom: 4px; }
+    .stats-sub { color: var(--muted); font-size: 0.9rem; }
+
+    input[type="search"] {
+      width: 100%; padding: 11px 12px; border-radius: 11px;
+      border: 1px solid var(--border); background: #fbf9f5; color: var(--text); font-size: 1rem;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      padding: 7px 11px; font-size: 0.84rem;
+      background: var(--surface); color: var(--text); border: 1.5px solid var(--border);
+    }
+    .chip.active {
+      background: var(--accent); color: var(--accent-ink); border-color: var(--accent-shadow);
+    }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px 14px;
+      box-shadow: 0 6px 14px rgba(37, 34, 31, 0.06);
+    }
+    .item.paused { opacity: 0.65; }
+    .item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .en { font-size: 1.12rem; font-weight: 750; }
+    .de { font-size: 0.96rem; color: var(--text); margin-top: 2px; }
+    .ipa { font-size: 0.84rem; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+    .badge {
+      flex-shrink: 0; font-size: 0.76rem; font-weight: 800; padding: 4px 8px;
+      border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+      text-transform: uppercase;
+    }
+    .badge-A { background: #f2dfd8; border-color: #c99c8d; }
+    .badge-B { background: #e8e4d0; border-color: #bdb68f; }
+    .badge-C { background: #dcebe1; border-color: #93b8a0; }
+
+    .meta { margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 10px; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="logo-badge">GL</div>
+        <div>
+          <h1>Wörterbuch</h1>
+          <div class="sub">Gemmi-LT · Kat A / B / C</div>
+        </div>
+      </div>
+      <a class="nav-link" href="./index.html">← Trainer</a>
+    </div>
+
+    <div id="status" class="status">Verbinde…</div>
+
+    <div class="panel">
+      <div class="stats-title" id="statsSummary">Geübt: 0 Wörter · Quote: 0%</div>
+      <div class="stats-sub" id="statsDetail">Abfragen: 0x · richtig 0x · Quote 0%</div>
+    </div>
+
+    <div class="panel">
+      <input id="searchInput" type="search" placeholder="Suchen (US, DE, verwandt…)" />
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-filter="all" type="button">Alle</button>
+        <button class="chip" data-filter="A" type="button">Kat A</button>
+        <button class="chip" data-filter="B" type="button">Kat B</button>
+        <button class="chip" data-filter="C" type="button">Kat C</button>
+        <button class="chip" data-filter="paused" type="button">Pausiert</button>
+      </div>
+    </div>
+
+    <div id="list" class="list"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC5tbfBH0SjfjcPbmxLRx7RYuCQROhaWjQ",
+      authDomain: "gemmi-language-trainer.firebaseapp.com",
+      projectId: "gemmi-language-trainer",
+      storageBucket: "gemmi-language-trainer.firebasestorage.app"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const statusEl = document.getElementById("status");
+    const statsSummary = document.getElementById("statsSummary");
+    const statsDetail = document.getElementById("statsDetail");
+    const searchInput = document.getElementById("searchInput");
+    const filterChips = document.getElementById("filterChips");
+    const listEl = document.getElementById("list");
+
+    let words = [];
+    let uid = null;
+    let unsub = null;
+    let activeFilter = "all";
+    let pendingDeleteId = null;
+    let deleteTimer = null;
+
+    const setStatus = (t, c = "#ddd5c7") => { statusEl.textContent = t; statusEl.style.background = c; };
+    const bucketOf = (w) => (["A", "B", "C"].includes(w?.bucket) ? w.bucket : "A");
+
+    function renderStats() {
+      const reviewedWords = words.filter((w) => (w.reviews || 0) > 0).length;
+      const totalReviews = words.reduce((s, w) => s + (w.reviews || 0), 0);
+      const totalCorrect = words.reduce((s, w) => s + (w.correct || 0), 0);
+      const pct = totalReviews ? Math.round((totalCorrect / totalReviews) * 100) : 0;
+
+      statsSummary.textContent = `Geübt: ${reviewedWords} Wörter · Quote: ${pct}%`;
+      statsDetail.textContent = `Abfragen: ${totalReviews}x · richtig ${totalCorrect}x · Quote ${pct}%`;
+    }
+
+    function filteredWords() {
+      const q = searchInput.value.trim().toLowerCase();
+      return words
+        .filter((w) => {
+          if (activeFilter === "paused") return !!w.paused;
+          if (activeFilter !== "all" && bucketOf(w) !== activeFilter) return false;
+          if (!q) return true;
+          const rel = Array.isArray(w.related) ? w.related.join(" ") : "";
+          return [w.en, w.de, w.pos, rel].some((v) => String(v || "").toLowerCase().includes(q));
+        })
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderList() {
+      renderStats();
+      const items = filteredWords();
+      if (!items.length) {
+        listEl.innerHTML = `<div class="empty">Keine Einträge gefunden.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map((w) => {
+        const b = bucketOf(w);
+        const rev = w.reviews || 0;
+        const ok = w.correct || 0;
+        const bad = w.wrong || 0;
+        const pct = rev ? Math.round((ok / rev) * 100) : 0;
+        const rel = Array.isArray(w.related) && w.related.length ? ` · Verwandt: ${esc(w.related.join(", "))}` : "";
+        const isConfirm = pendingDeleteId === w.id;
+
+        return `
+          <div class="item ${w.paused ? "paused" : ""}">
+            <div class="item-head">
+              <div>
+                <div class="en">${esc(w.en)}</div>
+                <div class="de">${esc(w.de)}</div>
+                ${w.ipa ? `<div class="ipa">${esc(w.ipa)}</div>` : ""}
+              </div>
+              <span class="badge badge-${b}">Kat ${b}</span>
+            </div>
+            <div class="meta">
+              Abfragen: ${rev}x · richtig ${ok}x · falsch ${bad}x · Quote ${pct}%${w.paused ? " · Pausiert" : ""}${rel}
+            </div>
+            <div class="actions">
+              <button class="btn" type="button" data-action="pause" data-id="${esc(w.id)}">
+                ${w.paused ? "Aktivieren" : "Pause"}
+              </button>
+              <button class="btn ${isConfirm ? "btn-danger" : ""}" type="button" data-action="delete" data-id="${esc(w.id)}">
+                ${isConfirm ? "Sicher löschen?" : "Löschen"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    filterChips.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      filterChips.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === btn));
+      renderList();
+    });
+
+    searchInput.addEventListener("input", renderList);
+
+    listEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn || !uid) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      const item = words.find((w) => w.id === id);
+      if (!item) return;
+
+      if (action === "pause") {
+        try {
+          await updateDoc(doc(db, "users", uid, "vocab", id), { paused: !item.paused });
+          setStatus(item.paused ? "Wort wieder aktiv." : "Wort pausiert.", "#dcebe1");
+        } catch (err) {
+          setStatus("Fehler: " + err.message, "#f4dedc");
+        }
+        return;
+      }
+
+      if (action === "delete") {
+        if (pendingDeleteId !== id) {
+          pendingDeleteId = id;
+          if (deleteTimer) clearTimeout(deleteTimer);
+          deleteTimer = setTimeout(() => { pendingDeleteId = null; renderList(); }, 4000);
+          renderList();
+          return;
+        }
+        try {
+          if (deleteTimer) clearTimeout(deleteTimer);
+          pendingDeleteId = null;
+          await deleteDoc(doc(db, "users", uid, "vocab", id));
+          setStatus("Eintrag gelöscht.", "#dcebe1");
+        } catch (err) {
+          setStatus("Löschfehler: " + err.message, "#f4dedc");
+        }
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        await signInAnonymously(auth).catch((e) => setStatus("Auth: " + e.message, "#f4dedc"));
+        return;
+      }
+      uid = user.uid;
+      if (unsub) unsub();
+      unsub = onSnapshot(collection(db, "users", uid, "vocab"), (snap) => {
+        words = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setStatus(`Verbunden (${words.length} Einträge · UID ${uid.slice(0, 8)}…).`, "#dcebe1");
+        renderList();
+      }, (e) => setStatus("Firestore: " + e.message, "#f4dedc"));
+    });
+  </script>
+</body>
+</html>
