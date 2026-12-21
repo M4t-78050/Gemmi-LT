@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Gemmi-LT" />
-  <title>Gemmi-LT</title>
+  <title>Gemmi-LT 2</title>
   <style>
     :root {
       --bg: #e7e1d6;
@@ -45,7 +45,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; position: relative; }
     .brand { display: flex; align-items: center; gap: 10px; }
     .logo-badge {
       width: 42px; height: 42px; border-radius: 12px;
@@ -55,20 +55,18 @@
     }
     h1 { font-size: 1.3rem; margin: 0; }
     .sub { color: var(--muted); font-size: 0.85rem; }
-    .top-actions { display: flex; gap: 8px; align-items: center; }
 
-    .btn, .icon-btn, .nav-link {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    .btn, .icon-btn, .menu-item {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       border-radius: 12px; font-weight: 700; text-decoration: none; cursor: pointer;
       touch-action: manipulation;
       transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease;
     }
-    .icon-btn, .nav-link {
-      height: 44px; padding: 0 12px; font-size: 0.92rem;
+    .icon-btn {
+      width: 44px; height: 44px; padding: 0; font-size: 1.25rem;
       background: var(--card); color: var(--text); border: 1.5px solid var(--border);
       box-shadow: 0 3px 0 var(--shadow), 0 6px 12px rgba(37, 34, 31, 0.08);
     }
-    .icon-btn { width: 44px; padding: 0; font-size: 1.15rem; }
     .btn { padding: 12px 16px; font-size: 1rem; border: 1.5px solid transparent; }
 
     .btn-accent {
@@ -87,10 +85,23 @@
       background: var(--surface); color: var(--text); border-color: var(--border);
       box-shadow: 0 3px 0 var(--shadow), 0 6px 12px rgba(37, 34, 31, 0.08);
     }
-    .btn:active, .icon-btn:active, .nav-link:active {
-      transform: translateY(3px);
+    .btn:active, .icon-btn:active, .menu-item:active {
+      transform: translateY(2px);
       box-shadow: 0 1px 0 var(--shadow), 0 2px 4px rgba(37, 34, 31, 0.1);
     }
+
+    .menu-popover {
+      position: absolute; top: 54px; right: 0; width: 220px;
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 14px;
+      padding: 6px; display: none; flex-direction: column; gap: 4px; z-index: 30;
+      box-shadow: 0 16px 32px rgba(37, 34, 31, 0.2);
+    }
+    .menu-popover.open { display: flex; }
+    .menu-item {
+      width: 100%; justify-content: flex-start; padding: 11px 12px;
+      background: transparent; color: var(--text); border: none; font-size: 0.95rem;
+    }
+    .menu-item:hover, .menu-item:active { background: var(--surface); transform: none; box-shadow: none; }
 
     .status {
       font-size: 0.84rem; padding: 10px 12px; border-radius: 11px;
@@ -168,11 +179,14 @@
           <div class="sub">US English ↔ Deutsch</div>
         </div>
       </div>
-      <div class="top-actions">
-        <a class="nav-link" href="./dictionary.html">Wörterbuch</a>
-        <button id="modeBtn" class="icon-btn" type="button" aria-label="Modus">⇄</button>
-        <button id="settingsBtn" class="icon-btn" type="button" aria-label="Key">⚙️</button>
-      </div>
+
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Menü" aria-expanded="false">☰</button>
+
+      <nav id="menuPopover" class="menu-popover" aria-label="Optionen">
+        <a class="menu-item" href="./dictionary.html">📖 Wörterbuch</a>
+        <button id="modeBtn" class="menu-item" type="button">⇄ Richtung</button>
+        <button id="settingsBtn" class="menu-item" type="button">⚙️ API-Key</button>
+      </nav>
     </div>
 
     <div id="status" class="status">Verbinde…</div>
@@ -182,7 +196,7 @@
         <div class="flip-scene">
           <div class="flip-card" id="flipCard" role="button" tabindex="0">
             <div class="face face-front">
-              <div class="meta"><span id="frontDir">US</span><span id="frontBucket">Kat A</span></div>
+              <div class="meta"><span id="frontDir">US</span><span id="frontPos">—</span></div>
               <div>
                 <div class="word" id="frontWord">Keine Karten</div>
                 <div class="ipa" id="frontIpa"></div>
@@ -247,7 +261,7 @@
         </div>
         <div class="row"><input id="ipaEnInput" placeholder="US IPA" /></div>
         <div class="row"><input id="ipaDeInput" placeholder="DE IPA" /></div>
-        <div class="row"><input id="posInput" placeholder="Wortart" /></div>
+        <div class="row"><input id="posInput" placeholder="Wortart (z. B. noun, verb)" /></div>
         <div class="row"><input id="relatedInput" placeholder="Verwandte Begriffe (Komma getrennt)" /></div>
         <div class="row"><textarea id="exEnInput" rows="2" placeholder="Beispiel US"></textarea></div>
         <div class="row"><textarea id="exDeInput" rows="2" placeholder="Beispiel DE"></textarea></div>
@@ -298,6 +312,8 @@
     const statusEl = document.getElementById("status");
     const stageWrap = document.getElementById("stageWrap");
     const flipCard = document.getElementById("flipCard");
+    const menuBtn = document.getElementById("menuBtn");
+    const menuPopover = document.getElementById("menuPopover");
 
     let words = [], activeCardId = null, flipped = false, uid = null, unsub = null;
     let direction = localStorage.getItem(DIR_STORE) || "us-de";
@@ -374,20 +390,21 @@
       flipCard.classList.toggle("is-flipped", flipped);
       renderStats();
       if (!item) {
+        frontPos.textContent = "—";
         frontWord.textContent = "Keine Karten"; frontIpa.textContent = "";
         backWord.textContent = "Wörterbuch prüfen"; backIpa.textContent = "";
         return;
       }
-      const b = bucketOf(item);
+      const posLabel = item.pos || "—";
       if (side() === "de-us") {
-        frontDir.textContent = "DE"; frontBucket.textContent = `Kat ${b}`;
+        frontDir.textContent = "DE"; frontPos.textContent = posLabel;
         frontWord.textContent = item.de || ""; frontIpa.textContent = item.ipaDe || "";
-        backDir.textContent = "US"; backPos.textContent = item.pos || "Details";
+        backDir.textContent = "US"; backPos.textContent = posLabel;
         backWord.textContent = item.en || ""; backIpa.textContent = item.ipa || "";
       } else {
-        frontDir.textContent = "US"; frontBucket.textContent = `Kat ${b}`;
+        frontDir.textContent = "US"; frontPos.textContent = posLabel;
         frontWord.textContent = item.en || ""; frontIpa.textContent = item.ipa || "";
-        backDir.textContent = "DE"; backPos.textContent = item.pos || "Details";
+        backDir.textContent = "DE"; backPos.textContent = posLabel;
         backWord.textContent = item.de || ""; backIpa.textContent = item.ipaDe || "";
       }
     }
@@ -420,6 +437,20 @@
       activeCardId = next ? next.id : null;
       render();
     }
+
+    const closeMenu = () => {
+      menuPopover.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    };
+
+    menuBtn.onclick = (e) => {
+      e.stopPropagation();
+      const open = menuPopover.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", String(open));
+    };
+    document.addEventListener("click", (e) => {
+      if (!menuPopover.contains(e.target) && e.target !== menuBtn) closeMenu();
+    });
 
     flipCard.onclick = () => { helpPointer = null; stageWrap.classList.remove("is-info"); flipped = !flipped; render(); };
     rightBtn.onclick = () => rateCard(true);
@@ -456,9 +487,9 @@
     helpBtn.addEventListener("lostpointercapture", closeHelp);
 
     toggleAddBtn.onclick = () => addBox.classList.toggle("hidden");
-    modeBtn.onclick = () => modeModal.classList.add("open");
+    modeBtn.onclick = () => { closeMenu(); modeModal.classList.add("open"); };
     closeMode.onclick = () => modeModal.classList.remove("open");
-    settingsBtn.onclick = () => settingsModal.classList.add("open");
+    settingsBtn.onclick = () => { closeMenu(); settingsModal.classList.add("open"); };
     closeSettings.onclick = () => settingsModal.classList.remove("open");
     dirSelect.onchange = () => { direction = dirSelect.value; localStorage.setItem(DIR_STORE, direction); flipped = false; render(); };
     saveKeyBtn.onclick = () => { localStorage.setItem(KEY_STORE, keyInput.value.trim()); settingsModal.classList.remove("open"); setStatus("Key gespeichert.", "#dcebe1"); };
@@ -469,19 +500,23 @@
       if (!key || (!en && !de)) return setStatus("Key und Wort nötig.", "#f4dedc");
       setStatus("Auto-KI läuft…");
       const prompt = `Strict JSON only. Keys: en,ipa,de,ipaDe,pos,related,exampleEn,exampleDe. related is array of strings. EN:"${en}" DE:"${de}"`;
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
-      });
-      if (!res.ok) return setStatus("KI HTTP " + res.status, "#f4dedc");
-      const data = await res.json();
-      const p = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
-      if (p.en && !en) enInput.value = p.en;
-      if (p.de && !de) deInput.value = p.de;
-      ipaEnInput.value = p.ipa || ""; ipaDeInput.value = p.ipaDe || ""; posInput.value = p.pos || "";
-      relatedInput.value = Array.isArray(p.related) ? p.related.join(", ") : "";
-      exEnInput.value = p.exampleEn || ""; exDeInput.value = p.exampleDe || "";
-      setStatus("Auto-KI fertig.", "#dcebe1");
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
+        });
+        if (!res.ok) return setStatus("KI HTTP " + res.status, "#f4dedc");
+        const data = await res.json();
+        const p = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
+        if (p.en && !en) enInput.value = p.en;
+        if (p.de && !de) deInput.value = p.de;
+        ipaEnInput.value = p.ipa || ""; ipaDeInput.value = p.ipaDe || ""; posInput.value = p.pos || "";
+        relatedInput.value = Array.isArray(p.related) ? p.related.join(", ") : "";
+        exEnInput.value = p.exampleEn || ""; exDeInput.value = p.exampleDe || "";
+        setStatus("Auto-KI fertig.", "#dcebe1");
+      } catch (e) {
+        setStatus("KI-Fehler: " + e.message, "#f4dedc");
+      }
     };
 
     saveBtn.onclick = async () => {
@@ -489,14 +524,18 @@
       const en = enInput.value.trim(), de = deInput.value.trim();
       if (!en || !de) return setStatus("EN + DE nötig.", "#f4dedc");
       const related = relatedInput.value.split(",").map((s) => s.trim()).filter(Boolean);
-      await addDoc(collection(db, "users", uid, "vocab"), {
-        en, de, ipa: ipaEnInput.value.trim(), ipaDe: ipaDeInput.value.trim(),
-        pos: posInput.value.trim(), related, exampleEn: exEnInput.value.trim(),
-        exampleDe: exDeInput.value.trim(), paused: false, createdAt: Date.now(),
-        reviews: 0, correct: 0, wrong: 0, streak: 0, wrongStreak: 0, bucket: "A", lastReviewedAt: 0
-      });
-      [enInput, deInput, ipaEnInput, ipaDeInput, posInput, relatedInput, exEnInput, exDeInput].forEach((i) => (i.value = ""));
-      setStatus("Gespeichert.", "#dcebe1");
+      try {
+        await addDoc(collection(db, "users", uid, "vocab"), {
+          en, de, ipa: ipaEnInput.value.trim(), ipaDe: ipaDeInput.value.trim(),
+          pos: posInput.value.trim(), related, exampleEn: exEnInput.value.trim(),
+          exampleDe: exDeInput.value.trim(), paused: false, createdAt: Date.now(),
+          reviews: 0, correct: 0, wrong: 0, streak: 0, wrongStreak: 0, bucket: "A", lastReviewedAt: 0
+        });
+        [enInput, deInput, ipaEnInput, ipaDeInput, posInput, relatedInput, exEnInput, exDeInput].forEach((i) => (i.value = ""));
+        setStatus("Gespeichert.", "#dcebe1");
+      } catch (e) {
+        setStatus("Speicherfehler: " + e.message, "#f4dedc");
+      }
     };
 
     onAuthStateChanged(auth, async (user) => {
