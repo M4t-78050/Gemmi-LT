@@ -117,7 +117,7 @@
       position: relative; border-radius: 18px;
       box-shadow: 0 18px 34px rgba(37, 34, 31, 0.18), 0 4px 10px rgba(37, 34, 31, 0.1);
     }
-    .flip-scene { perspective: 1200px; height: 214px; position: relative; }
+    .flip-scene { perspective: 1200px; height: 230px; position: relative; }
     .flip-card {
       width: 100%; height: 100%; position: relative;
       transform-style: preserve-3d;
@@ -137,7 +137,7 @@
     .flip-card:not(.is-flipped) .face-back { visibility: hidden; }
 
     .info-sheet {
-      position: absolute; inset: 0; border-radius: 18px; padding: 18px;
+      position: absolute; inset: 0; border-radius: 18px; padding: 16px 18px;
       background: linear-gradient(180deg, #f5f0e6 0%, var(--card-info) 100%);
       border: 1.5px solid var(--accent);
       display: flex; flex-direction: column; justify-content: space-between;
@@ -152,6 +152,24 @@
     .word { font-size: 1.55rem; font-weight: 750; margin: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ipa { font-size: 0.96rem; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 1.2em; }
     .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .face-foot { display: flex; justify-content: flex-end; align-items: center; min-height: 26px; }
+    .flip-hint {
+      width: 30px; height: 26px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--muted); background: var(--surface); border: 1px solid var(--border);
+    }
+
+    .sentences { margin: 6px 0; overflow-y: auto; max-height: 148px; }
+    .sentence-row {
+      font-weight: 400;
+      font-size: 0.92rem;
+      line-height: 1.38;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(102, 95, 87, 0.26);
+    }
+    .sentence-row:last-child { border-bottom: none; }
+    .sentence-row strong { font-weight: 800; color: var(--text); }
 
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
     .row .btn { flex: 1 1 140px; }
@@ -201,7 +219,14 @@
                 <div class="word" id="frontWord">Keine Karten</div>
                 <div class="ipa" id="frontIpa"></div>
               </div>
-              <div class="muted">Tippen zum Drehen</div>
+              <div class="face-foot">
+                <span class="flip-hint" title="Karte drehen" aria-label="Karte drehen">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                    <polyline points="21 3 21 9 15 9" />
+                  </svg>
+                </span>
+              </div>
             </div>
             <div class="face face-back">
               <div class="meta"><span id="backDir">DE</span><span id="backPos">Details</span></div>
@@ -209,18 +234,22 @@
                 <div class="word" id="backWord">—</div>
                 <div class="ipa" id="backIpa"></div>
               </div>
-              <div class="muted">Tippen zum Zurückdrehen</div>
+              <div class="face-foot">
+                <span class="flip-hint" title="Zurückdrehen" aria-label="Zurückdrehen">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 2.64-6.36" />
+                    <polyline points="3 3 3 9 9 9" />
+                  </svg>
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="info-sheet" id="infoSheet">
           <div class="meta"><span id="helpLabel">Help</span><span id="helpBucket">Kat A</span></div>
-          <div>
-            <div id="helpSentence" style="font-weight:600;margin-bottom:8px;">—</div>
-            <div id="helpRelated" class="muted"></div>
-          </div>
-          <div class="muted">Loslassen zum Schließen</div>
+          <div class="sentences" id="helpSentences"></div>
+          <div class="muted" id="helpRelated"></div>
         </div>
       </div>
 
@@ -263,8 +292,8 @@
         <div class="row"><input id="ipaDeInput" placeholder="DE IPA" /></div>
         <div class="row"><input id="posInput" placeholder="Wortart (z. B. noun, verb)" /></div>
         <div class="row"><input id="relatedInput" placeholder="Verwandte Begriffe (Komma getrennt)" /></div>
-        <div class="row"><textarea id="exEnInput" rows="2" placeholder="Beispiel US"></textarea></div>
-        <div class="row"><textarea id="exDeInput" rows="2" placeholder="Beispiel DE"></textarea></div>
+        <div class="row"><textarea id="exEnInput" rows="3" placeholder="Beispiele US (1 Satz pro Zeile, max. 3)"></textarea></div>
+        <div class="row"><textarea id="exDeInput" rows="3" placeholder="Beispiele DE (1 Satz pro Zeile, max. 3)"></textarea></div>
       </div>
     </div>
   </div>
@@ -326,6 +355,30 @@
     const setStatus = (t, c = "#ddd5c7") => { statusEl.textContent = t; statusEl.style.background = c; };
     const side = () => (direction === "mixed" ? mixedSide : direction);
     const bucketOf = (w) => (["A", "B", "C"].includes(w?.bucket) ? w.bucket : "A");
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function escapeRegExp(s) {
+      return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function highlightWord(sentence, targetWord) {
+      const safeSentence = esc(sentence);
+      const cleanTarget = String(targetWord || "").trim();
+      if (!cleanTarget) return safeSentence;
+      const re = new RegExp(`(${escapeRegExp(esc(cleanTarget))})`, "gi");
+      return safeSentence.replace(re, "<strong>$1</strong>");
+    }
+
+    function getSentences(item, isDe) {
+      const list = isDe ? item.examplesDe : item.examplesEn;
+      if (Array.isArray(list) && list.length) return list.map((s) => String(s || "").trim()).filter(Boolean).slice(0, 3);
+      const fallback = isDe ? item.exampleDe : item.exampleEn;
+      if (!fallback) return [];
+      return String(fallback).split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+    }
 
     function bucketWeight(w) {
       const b = bucketOf(w);
@@ -474,10 +527,14 @@
       helpPointer = e.pointerId;
       helpLabel.textContent = isDeSide ? "Help · DE" : "Help · US";
       helpBucket.textContent = `Kat ${bucketOf(item)}`;
-      helpSentence.textContent = isDeSide
-        ? (item.exampleDe || "Kein deutscher Beispielsatz gespeichert.")
-        : (item.exampleEn || "Kein englischer Beispielsatz gespeichert.");
-      const rel = Array.isArray(item.related) ? item.related : [];
+
+      const sentences = getSentences(item, isDeSide);
+      const targetWord = isDeSide ? item.de : item.en;
+      helpSentences.innerHTML = sentences.length
+        ? sentences.map((s) => `<div class="sentence-row">${highlightWord(s, targetWord)}</div>`).join("")
+        : `<div class="sentence-row">${isDeSide ? "Kein deutscher Beispielsatz gespeichert." : "Kein englischer Beispielsatz gespeichert."}</div>`;
+
+      const rel = Array.isArray(item.related) ? item.related.filter(Boolean) : [];
       helpRelated.textContent = rel.length ? "Verwandt: " + rel.join(", ") : "";
       stageWrap.classList.add("is-info");
       try { helpBtn.setPointerCapture(e.pointerId); } catch (_) {}
@@ -499,7 +556,7 @@
       const en = enInput.value.trim(), de = deInput.value.trim();
       if (!key || (!en && !de)) return setStatus("Key und Wort nötig.", "#f4dedc");
       setStatus("Auto-KI läuft…");
-      const prompt = `Strict JSON only. Keys: en,ipa,de,ipaDe,pos,related,exampleEn,exampleDe. related is array of strings. EN:"${en}" DE:"${de}"`;
+      const prompt = `Strict JSON only. Keys: en,ipa,de,ipaDe,pos,related,examplesEn,examplesDe. related is array of strings. examplesEn is array of 3 short US English sentences containing en. examplesDe is array of 3 short German sentences containing de. EN:"${en}" DE:"${de}"`;
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -512,7 +569,8 @@
         if (p.de && !de) deInput.value = p.de;
         ipaEnInput.value = p.ipa || ""; ipaDeInput.value = p.ipaDe || ""; posInput.value = p.pos || "";
         relatedInput.value = Array.isArray(p.related) ? p.related.join(", ") : "";
-        exEnInput.value = p.exampleEn || ""; exDeInput.value = p.exampleDe || "";
+        exEnInput.value = Array.isArray(p.examplesEn) ? p.examplesEn.slice(0, 3).join("\n") : (p.exampleEn || "");
+        exDeInput.value = Array.isArray(p.examplesDe) ? p.examplesDe.slice(0, 3).join("\n") : (p.exampleDe || "");
         setStatus("Auto-KI fertig.", "#dcebe1");
       } catch (e) {
         setStatus("KI-Fehler: " + e.message, "#f4dedc");
@@ -524,11 +582,15 @@
       const en = enInput.value.trim(), de = deInput.value.trim();
       if (!en || !de) return setStatus("EN + DE nötig.", "#f4dedc");
       const related = relatedInput.value.split(",").map((s) => s.trim()).filter(Boolean);
+      const examplesEn = exEnInput.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+      const examplesDe = exDeInput.value.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
       try {
         await addDoc(collection(db, "users", uid, "vocab"), {
           en, de, ipa: ipaEnInput.value.trim(), ipaDe: ipaDeInput.value.trim(),
-          pos: posInput.value.trim(), related, exampleEn: exEnInput.value.trim(),
-          exampleDe: exDeInput.value.trim(), paused: false, createdAt: Date.now(),
+          pos: posInput.value.trim(), related,
+          examplesEn, examplesDe,
+          exampleEn: examplesEn[0] || "", exampleDe: examplesDe[0] || "",
+          paused: false, createdAt: Date.now(),
           reviews: 0, correct: 0, wrong: 0, streak: 0, wrongStreak: 0, bucket: "A", lastReviewedAt: 0
         });
         [enInput, deInput, ipaEnInput, ipaDeInput, posInput, relatedInput, exEnInput, exDeInput].forEach((i) => (i.value = ""));
